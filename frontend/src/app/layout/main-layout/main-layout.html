@@ -1,0 +1,129 @@
+<div class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+  <!-- Top Navigation Header -->
+  <header class="border-b border-gray-200 bg-white sticky top-0 z-50">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a
+        [routerLink]="isLoggedIn() ? '/dashboard' : '/'"
+        (click)="closeMenu()"
+        class="font-bold text-xl text-black"
+      >
+        ResuMetric
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav aria-label="Main" class="hidden md:flex items-center gap-6 text-sm text-gray-600">
+        @if (isLoggedIn()) {
+          <a routerLink="/dashboard" class="hover:text-black transition-colors">My resumes</a>
+          <button
+            type="button"
+            (click)="logout()"
+            class="cursor-pointer hover:text-black transition-colors"
+          >
+            Sign out
+          </button>
+          <a
+            routerLink="/dashboard"
+            class="inline-flex items-center justify-center px-5 py-2 font-medium rounded-full bg-black text-white hover:bg-gray-700 transition-colors"
+          >
+            New review
+          </a>
+        } @else {
+          <a routerLink="/" fragment="how" class="hover:text-black transition-colors">
+            How it works
+          </a>
+          <a routerLink="/login" class="hover:text-black transition-colors">Sign in</a>
+          <a
+            routerLink="/register"
+            class="inline-flex items-center justify-center px-5 py-2 font-medium rounded-full bg-black text-white hover:bg-gray-700 transition-colors"
+          >
+            Review My Resume
+          </a>
+        }
+      </nav>
+
+      <!-- Mobile Burger Button -->
+      <button
+        type="button"
+        (click)="toggleMenu()"
+        [attr.aria-expanded]="menuOpen()"
+        aria-controls="mobile-menu"
+        [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
+        class="md:hidden inline-flex items-center justify-center w-11 h-11 -mr-2.5 text-black cursor-pointer"
+      >
+        @if (menuOpen()) {
+          <svg lucideX class="w-6 h-6" [strokeWidth]="1.75" aria-hidden="true"></svg>
+        } @else {
+          <svg lucideMenu class="w-6 h-6" [strokeWidth]="1.75" aria-hidden="true"></svg>
+        }
+      </button>
+    </div>
+
+    <!-- Mobile Menu -->
+    @if (menuOpen()) {
+      <nav
+        id="mobile-menu"
+        aria-label="Main"
+        class="md:hidden flex flex-col gap-1 px-4 pt-2 pb-6 border-t border-gray-200 bg-white text-base text-black"
+      >
+        @if (isLoggedIn()) {
+          <a routerLink="/dashboard" (click)="closeMenu()" class="flex items-center min-h-11">
+            My resumes
+          </a>
+          <button
+            type="button"
+            (click)="logout()"
+            class="flex items-center min-h-11 w-full text-left cursor-pointer"
+          >
+            Sign out
+          </button>
+          <a
+            routerLink="/dashboard"
+            (click)="closeMenu()"
+            class="mt-3 flex items-center justify-center min-h-12 font-medium rounded-full bg-black text-white"
+          >
+            New review
+          </a>
+        } @else {
+          <a routerLink="/" fragment="how" (click)="closeMenu()" class="flex items-center min-h-11">
+            How it works
+          </a>
+          <a routerLink="/login" (click)="closeMenu()" class="flex items-center min-h-11">
+            Sign in
+          </a>
+          <a
+            routerLink="/register"
+            (click)="closeMenu()"
+            class="mt-3 flex items-center justify-center min-h-12 font-medium rounded-full bg-black text-white"
+          >
+            Review My Resume
+          </a>
+        }
+      </nav>
+    }
+  </header>
+
+  <!-- Main Content Container with max-w-5xl constraint and space -->
+  <main>
+    <router-outlet />
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-gray-200 bg-white py-6">
+    <div
+      class="max-w-5xl mx-auto px-6 text-sm text-gray-500 flex flex-col md:flex-row items-center justify-between gap-2 md:gap-4 text-center md:text-left"
+    >
+      <div>© 2026 ResuMetric. All rights reserved.</div>
+
+      <nav aria-label="Footer" class="flex flex-row items-center gap-1 text-gray-500">
+        @for (link of footerLinks; track link.route; let last = $last) {
+          <a class="inline-flex items-center min-h-11 hover:underline" [routerLink]="link.route">
+            {{ link.label }}
+          </a>
+          @if (!last) {
+            <span aria-hidden="true"> · </span>
+          }
+        }
+      </nav>
+    </div>
+  </footer>
+</div>
