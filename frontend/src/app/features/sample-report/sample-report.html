@@ -126,9 +126,11 @@
     <div class="flex flex-col gap-3 items-center justify-center">
       <h1 class="text-black text-5xl font-medium text-center">Start with your resume.</h1>
       <div class="max-w-[80%]">
-        <h2 class="text-gray-500 text-md font-normal text-center">
-          Add the job you’re going for and the review gets more specific.
-        </h2>
+        <p class="text-gray-500 text-md font-normal text-center">
+          Get a free score and your top fixes.
+          <a routerLink="/login" class="font-medium text-black underline">Sign in</a> for exact
+          rewrites.
+        </p>
       </div>
     </div>
 
@@ -180,19 +182,27 @@
       <p class="text-sm text-red-600" role="alert">{{ error() }}</p>
     }
 
-    @if (file()) {
-      <button
-        type="button"
-        [disabled]="submitting()"
-        (click)="submitResume()"
-        class="shrink-0 rounded-full px-4 py-2 text-md w-[50%] text-white bg-black hover:bg-gray-700 hover:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        @if (submitting()) {
-          Submitting...
-        } @else {
-          Submit
-        }
-      </button>
-    }
+    <div class="flex w-full flex-col items-center gap-4">
+      @if (file()) {
+        <button
+          type="button"
+          [disabled]="submitting()"
+          (click)="submitResume()"
+          class="shrink-0 rounded-full px-4 py-2 text-md w-[50%] text-white bg-black hover:bg-gray-700 hover:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          @if (submitting()) {
+            Submitting...
+          } @else {
+            Submit
+          }
+        </button>
+      }
+
+      <p class="max-w-md text-xs text-gray-500">
+        We don’t save your resume. It’s sent to Google Gemini for analysis, and Google may keep it
+        to improve its services.
+        <a routerLink="/privacy" class="underline">Privacy</a>
+      </p>
+    </div>
   </div>
 }
