@@ -7,6 +7,7 @@ export interface IActionableFeedback {
 }
 
 export interface IReview extends Document {
+  userId: Schema;
   jobTitle: string;
   targetJobDescription: string;
   originalResumeText: string;
@@ -18,6 +19,7 @@ export interface IReview extends Document {
 }
 
 const reviewSchema = new Schema<IReview>({
+  userId: {type: Schema.Types.ObjectId, ref: 'User', required: true, index: true},
   jobTitle: { type: String, required: true },
   targetJobDescription: { type: String, required: true },
   originalResumeText: { type: String, required: true },
