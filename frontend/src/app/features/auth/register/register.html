@@ -1,1 +1,105 @@
-<p>register works!</p>
+<div class="flex justify-center px-6 py-12 md:py-20">
+  <div class="w-full max-w-sm">
+    @if (registered()) {
+      <h1 class="text-center text-4xl md:text-6xl font-medium leading-tight tracking-tight text-white">
+        Check your email.
+      </h1>
+      <p class="mt-4 text-center text-lg text-gray-400">
+        We sent a confirmation link to your inbox. Open it to finish creating your account.
+      </p>
+
+      <a
+        routerLink="/login"
+        class="mt-10 flex items-center justify-center min-h-13 rounded-full bg-white text-base font-medium text-black hover:bg-gray-300 transition-colors"
+      >
+        Go to sign in
+      </a>
+      <button
+        type="button"
+        (click)="resend()"
+        [disabled]="resent()"
+        class="mt-3 w-full min-h-11 text-gray-400 hover:text-white transition-colors cursor-pointer disabled:cursor-default disabled:hover:text-gray-400"
+      >
+        {{ resent() ? 'Email sent again' : 'Resend email' }}
+      </button>
+
+      @if (errorMessage()) {
+        <p role="alert" class="mt-3 text-center text-sm text-red-400">{{ errorMessage() }}</p>
+      }
+    } @else {
+      <h1 class="text-center text-4xl md:text-6xl font-medium leading-tight tracking-tight text-white">
+        Create your account.
+      </h1>
+      <p class="mt-4 text-center text-lg text-gray-400">
+        Save your resume and come back to it any time.
+      </p>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="mt-10 flex flex-col">
+        <label for="register-email" class="text-sm font-medium text-white">Email</label>
+        <input
+          id="register-email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+          class="mt-2 w-full min-h-13 px-4 rounded-2xl border border-gray-500 bg-black text-base text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-white"
+        />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <p class="mt-2 text-sm text-red-400">Enter a valid email address.</p>
+        }
+
+        <div class="mt-3 flex items-center justify-between gap-4">
+          <label for="register-password" class="text-sm font-medium text-white">Password</label>
+          <button
+            type="button"
+            (click)="togglePassword()"
+            [attr.aria-pressed]="showPassword()"
+            class="min-h-11 text-sm text-gray-400 hover:text-white transition-colors cursor-pointer"
+          >
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        <input
+          id="register-password"
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="new-password"
+          aria-describedby="password-hint"
+          [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+          class="w-full min-h-13 px-4 rounded-2xl border border-gray-500 bg-black text-base text-white focus:outline-none focus:ring-2 focus:ring-white"
+        />
+        <p
+          id="password-hint"
+          class="mt-2 text-sm"
+          [class.text-red-400]="form.controls.password.touched && form.controls.password.invalid"
+          [class.text-gray-400]="!(form.controls.password.touched && form.controls.password.invalid)"
+        >
+          At least 8 characters
+        </p>
+
+        @if (errorMessage()) {
+          <p role="alert" class="mt-5 text-center text-sm text-red-400">{{ errorMessage() }}</p>
+        }
+
+        <button
+          type="submit"
+          [disabled]="submitting()"
+          class="mt-6 min-h-13 rounded-full bg-white text-base font-medium text-black hover:bg-gray-300 transition-colors cursor-pointer disabled:cursor-default disabled:bg-gray-400"
+        >
+          {{ submitting() ? 'Creating account…' : 'Create account' }}
+        </button>
+      </form>
+
+      <p class="mt-5 text-center text-sm text-gray-400">
+        By creating an account, you agree to the
+        <a routerLink="/terms" class="underline">Terms</a> and
+        <a routerLink="/privacy" class="underline">Privacy Policy</a>.
+      </p>
+      <p class="mt-5 text-center text-gray-400">
+        Already have an account?
+        <a routerLink="/login" class="font-medium text-white underline">Sign in</a>
+      </p>
+    }
+  </div>
+</div>

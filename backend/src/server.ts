@@ -3,16 +3,20 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { connectDB } from './config/db';
+import authRoutes from './routes/auth.routes';
 import reviewRoutes from './routes/review.routes';
+import cookieParser from 'cookie-parser';
 
 const app = express();
 const PORT = process.env.PORT || 5001;
 
+app.use(cookieParser());
 connectDB();
 
-app.use(cors({ origin: 'http://localhost:4200' }));
+app.use(cors({ origin: 'http://localhost:4200', credentials: true }));
 app.use(express.json());
 
+app.use('/api/auth', authRoutes);
 app.use('/api/reviews', reviewRoutes);
 
 app.listen(PORT, () => {

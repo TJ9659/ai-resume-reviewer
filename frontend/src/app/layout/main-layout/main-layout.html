@@ -1,13 +1,14 @@
-<div class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+<div class="flex flex-col min-h-screen text-gray-900">
   <!-- Top Navigation Header -->
   <header class="border-b border-gray-200 bg-white sticky top-0 z-50">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <a
         [routerLink]="isLoggedIn() ? '/dashboard' : '/'"
         (click)="closeMenu()"
-        class="font-bold text-xl text-black"
+        class="font-bold text-xl text-black flex flex-row gap-2 items-center"
       >
-        ResuMetric
+      <svg lucideFileDigit class="w-6 h-6" [strokeWidth]="1.75" aria-hidden="true"></svg>
+        <p>ResuMetric</p>
       </a>
 
       <!-- Desktop Navigation -->
@@ -102,7 +103,6 @@
     }
   </header>
 
-  <!-- Main Content Container with max-w-5xl constraint and space -->
   <main>
     <router-outlet />
   </main>

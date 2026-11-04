@@ -13,6 +13,23 @@ export const routes: Routes = [
         path: '',
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
+      {
+        path: 'sample-report',
+        loadComponent: () => 
+          import('./features/sample-report/sample-report').then((m) => m.SampleReport),
+      },
+      {
+        path: 'terms',
+        loadComponent: () => import('./features/terms/terms').then((m) => m.Terms),
+      },
+      {
+        path: 'privacy',
+        loadComponent: () => import('./features/privacy/privacy').then((m) => m.Privacy),
+      },
+      {
+        path: 'contact',
+        loadComponent: () => import('./features/contact/contact').then((m) => m.Contact),
+      },
       // Protected routes
       {
         path: 'dashboard',
@@ -33,6 +50,11 @@ export const routes: Routes = [
       {
         path: 'register',
         loadComponent: () => import('./features/auth/register/register').then((m) => m.Register),
+      },
+      {
+        path: 'verify-email',
+        loadComponent: () =>
+          import('./features/auth/verify-email/verify-email').then((m) => m.VerifyEmail),
       },
     ],
   },

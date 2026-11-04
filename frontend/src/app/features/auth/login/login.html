@@ -1,1 +1,67 @@
-<p>login works!</p>
+<div class="flex justify-center px-6 py-12 md:py-20">
+  <div class="w-full max-w-sm">
+    <h1 class="text-center text-4xl md:text-6xl font-medium leading-tight tracking-tight text-white">
+      Keep your work.
+    </h1>
+    <p class="mt-4 text-center text-lg text-gray-400">
+      Sign in to save your resume and pick up where you left off.
+    </p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="mt-10 flex flex-col">
+      <label for="login-email" class="text-sm font-medium text-white">Email</label>
+      <input
+        id="login-email"
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+        placeholder="you@example.com"
+        [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+        class="mt-2 w-full min-h-13 px-4 rounded-2xl border border-gray-500 bg-black text-base text-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-white"
+      />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <p class="mt-2 text-sm text-red-400">Enter a valid email address.</p>
+      }
+
+      <label for="login-password" class="mt-5 text-sm font-medium text-white">Password</label>
+      <input
+        id="login-password"
+        type="password"
+        formControlName="password"
+        autocomplete="current-password"
+        [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+        class="mt-2 w-full min-h-13 px-4 rounded-2xl border border-gray-500 bg-black text-base text-white focus:outline-none focus:ring-2 focus:ring-white"
+      />
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <p class="mt-2 text-sm text-red-400">Enter your password.</p>
+      }
+
+      @if (errorMessage()) {
+        <p role="alert" class="mt-5 text-center text-sm text-red-400">{{ errorMessage() }}</p>
+      }
+
+      @if (needsConfirmation()) {
+        <button
+          type="button"
+          (click)="resendConfirmation()"
+          [disabled]="confirmationSent()"
+          class="mt-1 min-h-11 text-sm text-white underline cursor-pointer disabled:cursor-default disabled:text-gray-400 disabled:no-underline"
+        >
+          {{ confirmationSent() ? 'Email sent. Check your inbox.' : 'Resend confirmation email' }}
+        </button>
+      }
+
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="mt-6 min-h-13 rounded-full bg-white text-base font-medium text-black hover:bg-gray-300 transition-colors cursor-pointer disabled:cursor-default disabled:bg-gray-400"
+      >
+        {{ submitting() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+
+    <p class="mt-6 text-center text-gray-400">
+      New here?
+      <a routerLink="/register" class="font-medium text-white underline">Create an account</a>
+    </p>
+  </div>
+</div>

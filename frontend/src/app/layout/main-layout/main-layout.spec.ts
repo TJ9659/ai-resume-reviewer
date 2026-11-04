@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
@@ -15,7 +16,7 @@ describe('MainLayout', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MainLayout],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MainLayout);
@@ -52,7 +53,7 @@ describe('MainLayout', () => {
   });
 
   it('shows account links when logged in', async () => {
-    TestBed.inject(AuthService).login();
+    TestBed.inject(AuthService).currentUser.set({ id: '1', email: 'a@test.dev' });
     burger().click();
     await fixture.whenStable();
 

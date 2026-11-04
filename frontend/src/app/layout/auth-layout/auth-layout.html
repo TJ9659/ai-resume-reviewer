@@ -1,1 +1,14 @@
-<p>auth-layout works!</p>
+<div class="flex flex-col min-h-screen bg-black">
+  <header class="bg-black sticky top-0 z-50">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between text-white">
+      <a [routerLink]="['/']" class="font-bold text-xl text-black flex flex-row gap-2 items-center text-white">
+        <svg lucideFileDigit class="w-6 h-6" [strokeWidth]="1.75" aria-hidden="true"/>
+        <p>ResuMetric</p>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <router-outlet/>
+  </main>
+</div>

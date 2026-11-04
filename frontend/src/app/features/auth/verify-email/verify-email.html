@@ -1,0 +1,38 @@
+<div class="flex justify-center px-6 py-12 md:py-20">
+  <div class="w-full max-w-sm text-center" aria-live="polite">
+    @switch (status()) {
+      @case ('verifying') {
+        <h1 class="text-4xl md:text-6xl font-medium leading-tight tracking-tight text-white">
+          Confirming your email…
+        </h1>
+      }
+      @case ('confirmed') {
+        <h1 class="text-4xl md:text-6xl font-medium leading-tight tracking-tight text-white">
+          Email confirmed.
+        </h1>
+        <p class="mt-4 text-lg text-gray-400">Your account is ready. Sign in to get started.</p>
+        <a
+          routerLink="/login"
+          class="mt-10 flex items-center justify-center min-h-13 rounded-full bg-white text-base font-medium text-black hover:bg-gray-300 transition-colors"
+        >
+          Go to sign in
+        </a>
+      }
+      @case ('failed') {
+        <h1 class="text-4xl md:text-6xl font-medium leading-tight tracking-tight text-white">
+          This link didn’t work.
+        </h1>
+        <p class="mt-4 text-lg text-gray-400">
+          It may have expired or already been used. Try signing in, and you can request a new link
+          if you still need one.
+        </p>
+        <a
+          routerLink="/login"
+          class="mt-10 flex items-center justify-center min-h-13 rounded-full bg-white text-base font-medium text-black hover:bg-gray-300 transition-colors"
+        >
+          Go to sign in
+        </a>
+      }
+    }
+  </div>
+</div>

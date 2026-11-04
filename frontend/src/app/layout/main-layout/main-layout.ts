@@ -1,11 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterOutlet, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth';
-import { LucideMenu, LucideX} from '@lucide/angular';
+import { LucideMenu, LucideX, LucideFileDigit } from '@lucide/angular';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, RouterLink, LucideMenu, LucideX],
+  imports: [RouterOutlet, RouterLink, LucideMenu, LucideX, LucideFileDigit],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.css',
   host: {
@@ -19,9 +19,9 @@ export class MainLayout {
   readonly menuOpen = signal(false);
 
   footerLinks = [
-    { label: '[Privacy]', route: '/privacy' },
-    { label: '[Terms]', route: '/terms' },
-    { label: '[Contact]', route: '/contact' },
+    { label: 'Privacy', route: '/privacy' },
+    { label: 'Terms', route: '/terms' },
+    { label: 'Contact', route: '/contact' },
   ];
 
 
