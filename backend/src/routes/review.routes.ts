@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { analyzeSampleResume, createReview } from '../controllers/review.controller';
+import { analyzeSampleResume, createReview, deleteReview, getReview, listReviews } from '../controllers/review.controller';
 import { uploadResume } from '../middleware/upload';
 import { requireAuth } from '../middleware/require-auth';
 
@@ -25,5 +25,9 @@ const reviewLimiter = rateLimit({
 
 router.post('/sample', sampleLimiter, uploadResume, analyzeSampleResume);
 router.post('/', requireAuth, reviewLimiter, uploadResume, createReview);
+router.get('/', requireAuth, listReviews);
+router.get('/:id', requireAuth, getReview);
+router.delete('/:id', requireAuth, deleteReview);
+
 
 export default router;
