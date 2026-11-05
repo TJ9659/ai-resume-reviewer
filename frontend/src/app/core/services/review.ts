@@ -16,11 +16,19 @@ export interface SampleResult{
   fixCount: number;
 }
 
+export interface ReviewSummary{
+  _id: string;
+  fileName: string;
+  score: number;
+  label: string;
+  createdAt: string;
+}
+
+
 interface ApiResponse<T> {
   success: boolean;
   data: T;
 }
-
 
 @Injectable({
   providedIn: 'root',
@@ -35,6 +43,14 @@ export class ReviewService {
     form.append('resume', file);
 
     return this.http.post<ApiResponse<SampleResult>>(`${this.reviewUrl}/sample`, form).pipe(map((response) => response.data));
+  }
+
+  listReviews(): Observable<ReviewSummary[]>{
+    return this.http.get<ApiResponse<ReviewSummary[]>>(`${this.reviewUrl}`).pipe(map((response) => response.data));
+  }
+
+  deleteReview(id: string):Observable<void>{
+    return this.http.delete(`${this.reviewUrl}/${id}`).pipe(map(() => undefined));
   }
 
   

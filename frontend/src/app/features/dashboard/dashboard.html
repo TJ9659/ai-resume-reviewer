@@ -1,1 +1,70 @@
-<p>dashboard works!</p>
+<div class="mx-auto flex max-w-4xl flex-col gap-10 bg-white py-12 md:py-25">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-4xl font-medium tracking-tight text-black md:text-5xl">My resumes</h1>
+
+    <a
+      routerLink="/reviews/new"
+      class="inline-flex min-h-11 items-center justify-center rounded-full bg-black px-5 font-medium text-white transition-colors hover:bg-gray-700"
+    >
+      New review
+    </a>
+  </div>
+
+  @if (loading()) {
+    <p class="py-16 text-center text-gray-500" role="status">Loading your resumes...</p>
+  } @else if (errorMessage()) {
+    <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center" role="alert">
+      <p class="text-red-600">{{ errorMessage() }}</p>
+      <button
+        type="button"
+        (click)="loadReviews()"
+        class="min-h-11 cursor-pointer rounded-full border border-gray-300 px-5 font-medium text-black hover:bg-gray-200"
+      >
+        Try again
+      </button>
+    </div>
+  } @else if (!reviews().length) {
+    <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center md:p-16">
+      <h2 class="text-2xl font-medium tracking-tight text-black md:text-3xl">No reviews yet</h2>
+      <p class="max-w-md text-lg text-gray-600">
+        Upload your resume to get a score, exact rewrites for your weakest bullets, and an improved PDF.
+      </p>
+      <a
+        routerLink="/reviews/new"
+        class="mt-2 inline-flex min-h-12 items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700"
+      >
+        Review my resume
+      </a>
+    </div>
+  } @else {
+    <ul class="border-b border-gray-200">
+      @for (review of reviews(); track review._id) {
+        <li class="flex items-center justify-between gap-6 border-t border-gray-200 py-6">
+          <div class="flex min-w-0 items-center gap-4">
+            <svg
+              lucideFileText
+              class="h-6 w-6 shrink-0 text-black"
+              [strokeWidth]="1.75"
+              aria-hidden="true"
+            ></svg>
+            <div class="min-w-0">
+              <p class="truncate text-lg font-medium text-black">{{ review.fileName }}</p>
+              <p class="mt-1 text-sm text-gray-500">{{ review.createdAt | date: 'd MMM y' }}</p>
+            </div>
+          </div>
+
+          <div class="flex shrink-0 flex-col items-end">
+            <span
+              class="text-3xl font-medium tracking-tight"
+              [class.text-blue-600]="review.score < 60"
+              [class.text-black]="review.score >= 60"
+            >
+              {{ review.score }}
+            </span>
+            <span class="text-sm text-gray-500">{{ review.label }}</span>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>

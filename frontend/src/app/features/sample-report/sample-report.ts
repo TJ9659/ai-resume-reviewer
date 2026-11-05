@@ -84,6 +84,8 @@ export class SampleReport {
     this.file.set(null);
     this.error.set('');
   }
+
+  
   submitResume(){
     const file = this.file();
     if(!file){
