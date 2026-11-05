@@ -1,4 +1,5 @@
 import { Schema, Types, model } from "mongoose";
+import { DEFAULT_TEMPLATE_ID, TEMPLATE_IDS, TemplateId } from "../constants/templates";
 
 export interface IBullet {
   id: string;
@@ -36,7 +37,9 @@ export interface ILatestReview {
 export interface IResume {
   userId: Types.ObjectId;
   title: string;
+  templateId: TemplateId;
   content: IResumeContent;
+  contentUpdatedAt: Date;
   latestReview?: ILatestReview;
   createdAt: Date;
   updatedAt: Date;
@@ -94,12 +97,14 @@ const resumeSchema = new Schema<IResume>(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     title: { type: String, required: true, trim: true, maxlength: 100 },
+    templateId: { type: String, enum: TEMPLATE_IDS, default: DEFAULT_TEMPLATE_ID },
     content: { type: resumeContentSchema, default: () => ({}) },
+    contentUpdatedAt: { type: Date, default: Date.now },
     latestReview: latestReviewSchema,
   },
   { timestamps: true },
 );
 
-resumeSchema.index({ userId: 1, updatedAt: -1 });
+resumeSchema.index({ userId: 1, contentUpdatedAt: -1 });
 
 export const ResumeModel = model<IResume>("Resume", resumeSchema);

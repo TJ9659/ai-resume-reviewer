@@ -14,8 +14,8 @@ const serverError = (res: Response, error: unknown, context: string) => {
 export const listResumes = async (req: Request, res: Response): Promise<Response> => {
   try {
     const resumes = await ResumeModel.find({ userId: req.userId })
-      .sort({ updatedAt: -1 })
-      .select("title latestReview updatedAt");
+      .sort({ contentUpdatedAt: -1 })
+      .select("title templateId contentUpdatedAt latestReview");
 
     return res.status(200).json({ success: true, data: resumes });
   } catch (error) {

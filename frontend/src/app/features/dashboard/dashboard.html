@@ -17,15 +17,15 @@
       <p class="text-red-600">{{ errorMessage() }}</p>
       <button
         type="button"
-        (click)="loadReviews()"
+        (click)="loadResumes()"
         class="min-h-11 cursor-pointer rounded-full border border-gray-300 px-5 font-medium text-black hover:bg-gray-200"
       >
         Try again
       </button>
     </div>
-  } @else if (!reviews().length) {
+  } @else if (!resumes().length) {
     <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center md:p-16">
-      <h2 class="text-2xl font-medium tracking-tight text-black md:text-3xl">No reviews yet</h2>
+      <h2 class="text-2xl font-medium tracking-tight text-black md:text-3xl">No resumes yet</h2>
       <p class="max-w-md text-lg text-gray-600">
         Upload your resume to get a score, exact rewrites for your weakest bullets, and an improved PDF.
       </p>
@@ -38,7 +38,7 @@
     </div>
   } @else {
     <ul class="border-b border-gray-200">
-      @for (review of reviews(); track review._id) {
+      @for (resume of resumes(); track resume._id) {
         <li class="flex items-center justify-between gap-6 border-t border-gray-200 py-6">
           <div class="flex min-w-0 items-center gap-4">
             <svg
@@ -48,20 +48,26 @@
               aria-hidden="true"
             ></svg>
             <div class="min-w-0">
-              <p class="truncate text-lg font-medium text-black">{{ review.fileName }}</p>
-              <p class="mt-1 text-sm text-gray-500">{{ review.createdAt | date: 'd MMM y' }}</p>
+              <p class="truncate text-lg font-medium text-black">{{ resume.title }}</p>
+              <p class="mt-1 text-sm text-gray-500">
+                {{ status(resume) }} · Edited {{ resume.contentUpdatedAt | date: 'd MMM y' }}
+              </p>
             </div>
           </div>
 
           <div class="flex shrink-0 flex-col items-end">
-            <span
-              class="text-3xl font-medium tracking-tight"
-              [class.text-blue-600]="review.score < 60"
-              [class.text-black]="review.score >= 60"
-            >
-              {{ review.score }}
-            </span>
-            <span class="text-sm text-gray-500">{{ review.label }}</span>
+            @if (resume.latestReview; as latest) {
+              <span
+                class="text-3xl font-medium tracking-tight"
+                [class.text-blue-600]="latest.score < 60"
+                [class.text-black]="latest.score >= 60"
+              >
+                {{ latest.score }}
+              </span>
+              <span class="text-sm text-gray-500">{{ latest.label }}</span>
+            } @else {
+              <span class="text-sm text-gray-500">Not reviewed</span>
+            }
           </div>
         </li>
       }

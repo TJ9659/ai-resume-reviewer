@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { LucideFileText } from '@lucide/angular';
-import { ReviewService, ReviewSummary } from '../../core/services/review';
+import { ResumeService, ResumeSummary, resumeStatus } from '../../core/services/resume';
 import { getErrorMessage } from '../../core/services/auth';
 
 @Component({
@@ -13,23 +13,24 @@ import { getErrorMessage } from '../../core/services/auth';
   styleUrl: './dashboard.css',
 })
 export class Dashboard implements OnInit {
-  private readonly review = inject(ReviewService);
+  private readonly resumeService = inject(ResumeService);
 
-  readonly reviews = signal<ReviewSummary[]>([]);
+  readonly resumes = signal<ResumeSummary[]>([]);
   readonly loading = signal(true);
   readonly errorMessage = signal('');
+  readonly status = resumeStatus;
 
   ngOnInit(): void {
-    this.loadReviews();
+    this.loadResumes();
   }
 
-  loadReviews() {
+  loadResumes() {
     this.loading.set(true);
     this.errorMessage.set('');
 
-    this.review.listReviews().subscribe({
+    this.resumeService.listResumes().subscribe({
       next: (data) => {
-        this.reviews.set(data);
+        this.resumes.set(data);
         this.loading.set(false);
       },
       error: (error: HttpErrorResponse) => {

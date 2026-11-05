@@ -1,5 +1,5 @@
 import { CATEGORY_KEYS, CATEGORY_WEIGHTS, CategoryKey } from "../constants/categories";
-import { IFix } from "../models/review.model";
+import { ICategoryFeedback, IFix } from "../models/review.model";
 import { IBullet, IEntry, IResumeContent, ISection } from "../models/resume.model";
 
 type AiObject = Record<string, unknown>;
@@ -24,7 +24,24 @@ export const cleanCategories = (value: unknown) => {
   ) as Record<CategoryKey, number>;
 };
 
-export const weightedScore = (categories: Record<CategoryKey, number>) =>
+export const cleanCategoryFeedback = (value: unknown) => {
+  const categories = (typeof value === "object" && value !== null ? value : {}) as AiObject;
+  return Object.fromEntries(
+    CATEGORY_KEYS.map((key) => {
+      const item = (typeof categories[key] === "object" && categories[key] !== null
+        ? categories[key]
+        : {}) as AiObject;
+      return [key, { score: clampScore(item.score), comment: text(item.comment) }];
+    }),
+  ) as Record<CategoryKey, ICategoryFeedback>;
+};
+
+export const scoresOf = (feedback: Record<CategoryKey, ICategoryFeedback>) =>
+  Object.fromEntries(
+    CATEGORY_KEYS.map((key) => [key, feedback[key].score]),
+  ) as Record<CategoryKey, number>;
+
+export const weightedScore =(categories: Record<CategoryKey, number>) =>
   Math.round(
     CATEGORY_KEYS.reduce((total, key) => total + categories[key] * CATEGORY_WEIGHTS[key], 0) / 100,
   );
