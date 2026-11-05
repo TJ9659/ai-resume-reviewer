@@ -11,7 +11,7 @@ export interface LatestReview {
   reviewedAt: string;
 }
 
-export type TemplateId = 'classic' | 'modern' | 'compact';
+export type TemplateId = 'classic' | 'modern' | 'traditional';
 export type ResumeStatus = 'Draft' | 'Reviewed' | 'Changed since review';
 
 export interface ResumeSummary {
