@@ -1,5 +1,6 @@
 import { CATEGORY_KEYS, CATEGORY_WEIGHTS, CategoryKey } from "../constants/categories";
-import { IBullet, IEntry, IFix, IResume, ISection } from "../models/review.model";
+import { IFix } from "../models/review.model";
+import { IBullet, IEntry, IResumeContent, ISection } from "../models/resume.model";
 
 type AiObject = Record<string, unknown>;
 
@@ -77,7 +78,7 @@ export const cleanResume = (value: unknown) => {
     })
     .filter((section) => section.heading);
 
-  const cleaned: IResume = {
+  const cleaned: IResumeContent = {
     name: text(resume.name),
     contact: (Array.isArray(resume.contact) ? resume.contact : []).map(text).filter(Boolean),
     sections,

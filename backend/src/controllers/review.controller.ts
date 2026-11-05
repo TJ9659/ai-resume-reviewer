@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { ReviewModel } from "../models/review.model";
+import { ResumeModel } from "../models/resume.model";
 import {
   buildReviewPrompt,
   buildSamplePrompt,
@@ -16,9 +17,12 @@ import {
   scoreLabel,
   weightedScore,
 } from "../services/review-output.service";
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, Types } from "mongoose";
 
 const MAX_RESUME_LENGTH = 20000;
+
+const titleFromFileName = (fileName: string) =>
+  fileName.replace(/\.(pdf|docx)$/i, "").trim().slice(0, 100) || "Untitled resume";
 
 class ResumeInputError extends Error {}
 
@@ -108,8 +112,8 @@ export const createReview = async (
       reviewSchema,
     );
 
-    const { resume, bulletIds } = cleanResume(aiOutput.resume);
-    if (!resume.sections.length) {
+    const { resume: content, bulletIds } = cleanResume(aiOutput.resume);
+    if (!content.sections.length) {
       throw new ResumeInputError(
         "We couldn’t make sense of that resume. Try another PDF or DOCX.",
       );
@@ -117,18 +121,36 @@ export const createReview = async (
 
     const categories = cleanCategories(aiOutput.categories);
     const score = weightedScore(categories);
+    const label = scoreLabel(score);
+    const reviewId = new Types.ObjectId();
 
-    const review = await ReviewModel.create({
+    const resume = await ResumeModel.create({
       userId: req.userId,
-      fileName: req.file!.originalname,
-      score,
-      label: scoreLabel(score),
-      categories,
-      resume,
-      fixes: cleanReviewFixes(aiOutput.fixes, bulletIds),
+      title: titleFromFileName(req.file!.originalname),
+      content,
+      latestReview: { reviewId, score, label, reviewedAt: new Date() },
     });
 
-    return res.status(201).json({ success: true, data: { id: review._id } });
+    try {
+      await ReviewModel.create({
+        _id: reviewId,
+        userId: req.userId,
+        resumeId: resume._id,
+        score,
+        label,
+        categories,
+        snapshot: content,
+        fixes: cleanReviewFixes(aiOutput.fixes, bulletIds),
+      });
+    } catch (error) {
+      await ResumeModel.deleteOne({ _id: resume._id });
+      throw error;
+    }
+
+    return res.status(201).json({
+      success: true,
+      data: { resumeId: resume._id, reviewId },
+    });
   } catch (error) {
     return sendError(res, error, "Review error");
   }
@@ -141,7 +163,7 @@ export const listReviews = async (
   try {
     const reviews = await ReviewModel.find({ userId: req.userId })
       .sort({ createdAt: -1 })
-      .select("fileName score label createdAt");
+      .select("resumeId score label createdAt");
     return res.status(200).json({ success: true, data: reviews });
   } catch (error) {
     return sendError(res, error, "Listing error");

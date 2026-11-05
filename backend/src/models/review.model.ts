@@ -1,33 +1,8 @@
 import { Schema, Types, model } from "mongoose";
 import { CATEGORY_KEYS, CategoryKey } from "../constants/categories";
+import { IResumeContent, resumeContentSchema } from "./resume.model";
 
 export type FixStatus = "open" | "applied" | "dismissed";
-
-export interface IBullet {
-  id: string;
-  text: string;
-}
-
-export interface IEntry {
-  id: string;
-  title?: string;
-  subtitle?: string;
-  location?: string;
-  dates?: string;
-  bullets: IBullet[];
-}
-
-export interface ISection {
-  id: string;
-  heading: string;
-  entries: IEntry[];
-}
-
-export interface IResume {
-  name: string;
-  contact: string[];
-  sections: ISection[];
-}
 
 export interface IFix {
   id: string;
@@ -41,55 +16,17 @@ export interface IFix {
 
 export interface IReview {
   userId: Types.ObjectId;
-  fileName: string;
+  resumeId: Types.ObjectId;
   score: number;
   label: string;
   categories: Record<CategoryKey, number>;
-  resume: IResume;
+  snapshot: IResumeContent;
   fixes: IFix[];
   createdAt: Date;
   updatedAt: Date;
 }
 
 const scoreField = { type: Number, required: true, min: 0, max: 100 };
-
-const bulletSchema = new Schema<IBullet>(
-  {
-    id: { type: String, required: true },
-    text: { type: String, required: true },
-  },
-  { _id: false },
-);
-
-const entrySchema = new Schema<IEntry>(
-  {
-    id: { type: String, required: true },
-    title: String,
-    subtitle: String,
-    location: String,
-    dates: String,
-    bullets: { type: [bulletSchema], default: [] },
-  },
-  { _id: false },
-);
-
-const sectionSchema = new Schema<ISection>(
-  {
-    id: { type: String, required: true },
-    heading: { type: String, required: true },
-    entries: { type: [entrySchema], default: [] },
-  },
-  { _id: false },
-);
-
-const resumeSchema = new Schema<IResume>(
-  {
-    name: { type: String, default: "" },
-    contact: { type: [String], default: [] },
-    sections: { type: [sectionSchema], default: [] },
-  },
-  { _id: false },
-);
 
 const fixSchema = new Schema<IFix>(
   {
@@ -111,16 +48,17 @@ const fixSchema = new Schema<IFix>(
 const reviewSchema = new Schema<IReview>(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    fileName: { type: String, required: true },
+    resumeId: { type: Schema.Types.ObjectId, ref: "Resume", required: true },
     score: scoreField,
     label: { type: String, required: true },
     categories: Object.fromEntries(CATEGORY_KEYS.map((key) => [key, scoreField])),
-    resume: { type: resumeSchema, required: true },
+    snapshot: { type: resumeContentSchema, required: true },
     fixes: { type: [fixSchema], default: [] },
   },
   { timestamps: true },
 );
 
 reviewSchema.index({ userId: 1, createdAt: -1 });
+reviewSchema.index({ resumeId: 1, createdAt: -1 });
 
 export const ReviewModel = model<IReview>("Review", reviewSchema);
