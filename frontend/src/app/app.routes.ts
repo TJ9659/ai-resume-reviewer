@@ -41,7 +41,7 @@ export const routes: Routes = [
       },
     ],
   },
-  // Public routes with Auth Layout (Login / Register)
+  // Public routes with Auth Layout e.g. (Login / Register)
   {
     path: '',
     component: AuthLayout,
