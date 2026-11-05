@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
+import { guestGuard } from './core/guards/guest-guard';
 import { AuthLayout } from './layout/auth-layout/auth-layout';
 import { MainLayout } from './layout/main-layout/main-layout';
 
@@ -11,10 +12,12 @@ export const routes: Routes = [
     children: [
       {
         path: '',
+        canActivate: [guestGuard],
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       {
         path: 'sample-report',
+        canActivate: [guestGuard],
         loadComponent: () => 
           import('./features/sample-report/sample-report').then((m) => m.SampleReport),
       },
@@ -45,10 +48,12 @@ export const routes: Routes = [
     children: [
       {
         path: 'login',
+        canActivate: [guestGuard],
         loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
       },
       {
         path: 'register',
+        canActivate: [guestGuard],
         loadComponent: () => import('./features/auth/register/register').then((m) => m.Register),
       },
       {
