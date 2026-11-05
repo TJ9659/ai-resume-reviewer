@@ -84,7 +84,7 @@ const sectionSchema = new Schema<ISection>(
 
 const resumeSchema = new Schema<IResume>(
   {
-    name: { type: String, required: true },
+    name: { type: String, default: "" },
     contact: { type: [String], default: [] },
     sections: { type: [sectionSchema], default: [] },
   },

@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { analyzeSampleResume } from '../controllers/review.controller';
+import { analyzeSampleResume, createReview } from '../controllers/review.controller';
 import { uploadResume } from '../middleware/upload';
+import { requireAuth } from '../middleware/require-auth';
 
 const router = Router();
 
@@ -13,6 +14,16 @@ const sampleLimiter = rateLimit({
   message: { success: false, message: 'You’ve used your free previews for now. Sign in or try again in an hour.' },
 });
 
+const reviewLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => req.userId!,
+  message: { success: false, message: 'You’ve reached 10 reviews this hour. Please try again later.' },
+});
+
 router.post('/sample', sampleLimiter, uploadResume, analyzeSampleResume);
+router.post('/', requireAuth, reviewLimiter, uploadResume, createReview);
 
 export default router;
