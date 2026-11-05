@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { analyzeResume, analyzeSampleResume } from '../controllers/review.controller';
+import { analyzeSampleResume } from '../controllers/review.controller';
 import { uploadResume } from '../middleware/upload';
 
 const router = Router();
@@ -14,6 +14,5 @@ const sampleLimiter = rateLimit({
 });
 
 router.post('/sample', sampleLimiter, uploadResume, analyzeSampleResume);
-router.post('/analyze', analyzeResume);
 
 export default router;
