@@ -1,6 +1,6 @@
 <div class="mx-auto flex max-w-4xl flex-col gap-10 bg-white py-12 md:py-25">
   <div class="flex flex-wrap items-center justify-between gap-4">
-    <h1 class="text-4xl font-medium tracking-tight text-black md:text-5xl">My resumes</h1>
+    <h1 class="text-4xl font-medium tracking-tight text-black md:text-5xl">Dashboard</h1>
 
     <a
       routerLink="/reviews/new"
@@ -11,66 +11,91 @@
   </div>
 
   @if (loading()) {
-    <p class="py-16 text-center text-gray-500" role="status">Loading your resumes...</p>
+    <p class="py-16 text-center text-gray-500" role="status">Loading your dashboard...</p>
   } @else if (errorMessage()) {
     <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center" role="alert">
       <p class="text-red-600">{{ errorMessage() }}</p>
       <button
         type="button"
-        (click)="loadResumes()"
+        (click)="loadDashboard()"
         class="min-h-11 cursor-pointer rounded-full border border-gray-300 px-5 font-medium text-black hover:bg-gray-200"
       >
         Try again
       </button>
     </div>
-  } @else if (!resumes().length) {
-    <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center md:p-16">
-      <h2 class="text-2xl font-medium tracking-tight text-black md:text-3xl">No resumes yet</h2>
-      <p class="max-w-md text-lg text-gray-600">
-        Upload your resume to get a score, exact rewrites for your weakest bullets, and an improved PDF.
-      </p>
-      <a
-        routerLink="/reviews/new"
-        class="mt-2 inline-flex min-h-12 items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700"
-      >
-        Review my resume
-      </a>
-    </div>
   } @else {
-    <ul class="border-b border-gray-200">
-      @for (resume of resumes(); track resume._id) {
-        <li class="flex items-center justify-between gap-6 border-t border-gray-200 py-6">
-          <div class="flex min-w-0 items-center gap-4">
-            <svg
-              lucideFileText
-              class="h-6 w-6 shrink-0 text-black"
-              [strokeWidth]="1.75"
-              aria-hidden="true"
-            ></svg>
-            <div class="min-w-0">
-              <p class="truncate text-lg font-medium text-black">{{ resume.title }}</p>
-              <p class="mt-1 text-sm text-gray-500">
-                {{ status(resume) }} · Edited {{ resume.contentUpdatedAt | date: 'd MMM y' }}
-              </p>
-            </div>
-          </div>
+    @if (stats(); as s) {
+      <section aria-label="Summary" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div class="flex flex-col gap-2 rounded-3xl bg-gray-100 p-6">
+          <span class="text-sm text-gray-600">Total resumes</span>
+          <span class="text-4xl font-medium tracking-tight text-black">{{ s.totalResumes }}</span>
+        </div>
+        <div class="flex flex-col gap-2 rounded-3xl bg-gray-100 p-6">
+          <span class="text-sm text-gray-600">Average score</span>
+          <span class="text-4xl font-medium tracking-tight text-black">{{ s.averageScore ?? '—' }}</span>
+        </div>
+        <div class="flex flex-col gap-2 rounded-3xl bg-gray-100 p-6">
+          <span class="text-sm text-gray-600">Reviews completed</span>
+          <span class="text-4xl font-medium tracking-tight text-black">{{ s.reviewsCompleted }}</span>
+        </div>
+        <div class="flex flex-col gap-2 rounded-3xl bg-gray-100 p-6">
+          <span class="text-sm text-gray-600">Last updated</span>
+          <span class="text-2xl font-medium tracking-tight text-black md:leading-10">
+            {{ s.lastUpdated ? (s.lastUpdated | date: 'd MMM y') : '—' }}
+          </span>
+        </div>
+      </section>
+    }
 
-          <div class="flex shrink-0 flex-col items-end">
-            @if (resume.latestReview; as latest) {
-              <span
-                class="text-3xl font-medium tracking-tight"
-                [class.text-blue-600]="latest.score < 60"
-                [class.text-black]="latest.score >= 60"
-              >
-                {{ latest.score }}
-              </span>
-              <span class="text-sm text-gray-500">{{ latest.label }}</span>
-            } @else {
-              <span class="text-sm text-gray-500">Not reviewed</span>
-            }
-          </div>
-        </li>
+    <section aria-labelledby="my-resumes" class="flex flex-col gap-6">
+      <h2 id="my-resumes" class="text-2xl font-medium tracking-tight text-black md:text-3xl">My resumes</h2>
+
+      @if (!resumes().length) {
+        <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center md:p-16">
+          <h3 class="text-2xl font-medium tracking-tight text-black md:text-3xl">No resumes yet</h3>
+          <p class="max-w-md text-lg text-gray-600">
+            Upload your resume to get a score, exact rewrites for your weakest bullets, and an improved PDF.
+          </p>
+          <a
+            routerLink="/reviews/new"
+            class="mt-2 inline-flex min-h-12 items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700"
+          >
+            Review my resume
+          </a>
+        </div>
+      } @else {
+        <ul class="border-b border-gray-200">
+          @for (resume of resumes(); track resume._id) {
+            <li class="flex items-center justify-between gap-6 border-t border-gray-200 py-6">
+              <div class="flex min-w-0 items-center gap-4">
+                <svg
+                  lucideFileText
+                  class="h-6 w-6 shrink-0 text-black"
+                  [strokeWidth]="1.75"
+                  aria-hidden="true"
+                ></svg>
+                <div class="min-w-0">
+                  <p class="truncate text-lg font-medium text-black">{{ resume.title }}</p>
+                  <p class="mt-1 text-sm text-gray-500">
+                    {{ status(resume) }} · Edited {{ resume.contentUpdatedAt | date: 'd MMM y' }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex shrink-0 flex-col items-end">
+                @if (resume.latestReview; as latest) {
+                  <span class="text-3xl font-medium tracking-tight text-black">
+                    {{ latest.score }}
+                  </span>
+                  <span class="text-sm text-gray-500">{{ latest.label }}</span>
+                } @else {
+                  <span class="text-sm text-gray-500">Not reviewed</span>
+                }
+              </div>
+            </li>
+          }
+        </ul>
       }
-    </ul>
+    </section>
   }
 </div>

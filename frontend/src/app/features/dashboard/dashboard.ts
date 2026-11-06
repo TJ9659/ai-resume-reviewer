@@ -3,7 +3,13 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { LucideFileText } from '@lucide/angular';
-import { ResumeService, ResumeSummary, resumeStatus } from '../../core/services/resume';
+import { forkJoin } from 'rxjs';
+import {
+  ResumeService,
+  ResumeStats,
+  ResumeSummary,
+  resumeStatus,
+} from '../../core/services/resume';
 import { getErrorMessage } from '../../core/services/auth';
 
 @Component({
@@ -16,21 +22,26 @@ export class Dashboard implements OnInit {
   private readonly resumeService = inject(ResumeService);
 
   readonly resumes = signal<ResumeSummary[]>([]);
+  readonly stats = signal<ResumeStats | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal('');
   readonly status = resumeStatus;
 
   ngOnInit(): void {
-    this.loadResumes();
+    this.loadDashboard();
   }
 
-  loadResumes() {
+  loadDashboard() {
     this.loading.set(true);
     this.errorMessage.set('');
 
-    this.resumeService.listResumes().subscribe({
-      next: (data) => {
-        this.resumes.set(data);
+    forkJoin({
+      resumes: this.resumeService.listResumes(),
+      stats: this.resumeService.getStats(),
+    }).subscribe({
+      next: ({ resumes, stats }) => {
+        this.resumes.set(resumes);
+        this.stats.set(stats);
         this.loading.set(false);
       },
       error: (error: HttpErrorResponse) => {
