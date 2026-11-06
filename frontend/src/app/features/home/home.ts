@@ -1,9 +1,10 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ScoreRing } from '../../shared/components/score-ring/score-ring';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, ScoreRing],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })

@@ -4,6 +4,7 @@ import { ReviewService, SampleResult } from '../../core/services/review';
 import { HttpErrorResponse } from '@angular/common/http';
 import { getErrorMessage } from '../../core/services/auth';
 import { ResumeDropzone } from '../../shared/components/resume-dropzone/resume-dropzone';
+import { ScoreRing } from '../../shared/components/score-ring/score-ring';
 
 const CATEGORY_LABELS: Record<string, string> = {
   impact: 'Impact',
@@ -15,11 +16,9 @@ const CATEGORY_LABELS: Record<string, string> = {
   contact: 'Contact',
 };
 
-const RING_CIRCUMFERENCE = 2 * Math.PI * 112;
-
 @Component({
   selector: 'app-sample-report',
-  imports: [RouterLink, ResumeDropzone],
+  imports: [RouterLink, ResumeDropzone, ScoreRing],
   templateUrl: './sample-report.html',
   styleUrl: './sample-report.css',
 })
@@ -39,10 +38,6 @@ export class SampleReport {
     })),
   );
 
-  readonly ringDash = computed(() => {
-    const filled = ((this.result()?.score ?? 0) / 100) * RING_CIRCUMFERENCE;
-    return `${filled} ${RING_CIRCUMFERENCE}`;
-  });
 
   tryAnother() {
     this.result.set(null);
