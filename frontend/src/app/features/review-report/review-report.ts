@@ -36,6 +36,10 @@ export class ReviewReport implements OnInit {
       .map((key) => ({ key, label: categoryLabel(key), ...categories[key] }));
   });
 
+  readonly resolvedCount = computed(
+    () => this.review()?.fixes.filter((fix) => fix.status !== 'open').length ?? 0,
+  );
+
   readonly topFixes = computed(() => this.review()?.fixes.slice(0, TOP_FIX_COUNT) ?? []);
 
   readonly targetChips = computed(() => {

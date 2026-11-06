@@ -45,6 +45,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/ai-review/ai-review').then((m) => m.AiReview),
       },
       {
+        path: 'reviews/:id/fix',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/guided-fix/guided-fix').then((m) => m.GuidedFix),
+      },
+      {
         path: 'reviews/:id',
         canActivate: [authGuard],
         loadComponent: () =>

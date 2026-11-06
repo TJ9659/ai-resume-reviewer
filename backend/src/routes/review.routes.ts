@@ -5,6 +5,7 @@ import {
   getReview,
   getReviewOptions,
 } from '../controllers/review.controller';
+import { updateFix } from '../controllers/fix.controller';
 import { uploadResume } from '../middleware/upload';
 import { requireAuth } from '../middleware/require-auth';
 import { reviewLimiter, sampleLimiter } from '../middleware/rate-limits';
@@ -15,5 +16,6 @@ router.get('/options', getReviewOptions);
 router.post('/sample', sampleLimiter, uploadResume, analyzeSampleResume);
 router.post('/', requireAuth, reviewLimiter, uploadResume, createReview);
 router.get('/:id', requireAuth, getReview);
+router.patch('/:id/fixes/:fixId', requireAuth, updateFix);
 
 export default router;

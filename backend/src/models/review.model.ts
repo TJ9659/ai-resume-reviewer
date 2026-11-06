@@ -29,6 +29,7 @@ export interface IFix {
   bulletId?: string;
   original?: string;
   suggestion?: string;
+  appliedText?: string;
   status: FixStatus;
 }
 
@@ -72,6 +73,7 @@ const fixSchema = new Schema<IFix>(
     bulletId: String,
     original: String,
     suggestion: String,
+    appliedText: String,
     status: {
       type: String,
       enum: ["open", "applied", "dismissed"],

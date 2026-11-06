@@ -1,0 +1,221 @@
+<div class="mx-auto flex max-w-3xl flex-col gap-10 bg-white py-12 md:py-20">
+  <a
+    [routerLink]="['/reviews', id()]"
+    class="-mb-6 text-sm font-medium text-gray-600 hover:text-black"
+  >
+    ← Back to report
+  </a>
+
+  @if (loading()) {
+    <p class="py-16 text-center text-gray-500" role="status">Loading your fixes...</p>
+  } @else if (notFound()) {
+    <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center md:p-16">
+      <h1 class="text-2xl font-medium tracking-tight text-black md:text-3xl">Review not found</h1>
+      <a
+        routerLink="/dashboard"
+        class="mt-2 inline-flex min-h-12 items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700"
+      >
+        Back to dashboard
+      </a>
+    </div>
+  } @else if (loadError()) {
+    <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center" role="alert">
+      <p class="text-red-600">{{ loadError() }}</p>
+      <button
+        type="button"
+        (click)="loadReview()"
+        class="min-h-11 cursor-pointer rounded-full border border-gray-300 px-5 font-medium text-black hover:bg-gray-200"
+      >
+        Try again
+      </button>
+    </div>
+  } @else if (review(); as r) {
+    <header class="flex flex-col gap-3">
+      <p class="text-sm text-gray-600">{{ r.resumeId.title }}</p>
+      <h1 class="text-4xl font-medium tracking-tight text-black md:text-5xl">Fix step by step</h1>
+      <p class="text-lg text-gray-600">
+        {{ counts().applied + counts().dismissed }} of {{ fixes().length }} done
+      </p>
+    </header>
+
+    @if (!fixes().length) {
+      <p class="text-lg text-gray-600">This review has no fixes. Nice work.</p>
+    } @else {
+      <nav aria-label="Fixes" class="flex flex-wrap gap-2">
+        @for (fix of fixes(); track fix.id) {
+          <button
+            type="button"
+            (click)="goTo($index)"
+            [attr.aria-current]="$index === index() ? 'step' : null"
+            [attr.aria-label]="'Fix ' + ($index + 1) + ': ' + fix.title + ', ' + fix.status"
+            class="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border text-sm font-medium"
+            [class.ring-2]="$index === index()"
+            [class.ring-offset-2]="$index === index()"
+            [class.ring-black]="$index === index()"
+            [class.border-black]="fix.status === 'applied'"
+            [class.bg-black]="fix.status === 'applied'"
+            [class.text-white]="fix.status === 'applied'"
+            [class.border-gray-200]="fix.status === 'dismissed'"
+            [class.bg-gray-100]="fix.status === 'dismissed'"
+            [class.text-gray-400]="fix.status === 'dismissed'"
+            [class.border-gray-300]="fix.status === 'open'"
+            [class.text-black]="fix.status === 'open'"
+          >
+            @if (fix.status === 'applied') {
+              <svg lucideCheck class="h-4 w-4" [strokeWidth]="2.5" aria-hidden="true"></svg>
+            } @else {
+              {{ $index + 1 }}
+            }
+          </button>
+        }
+      </nav>
+
+      @if (allResolved()) {
+        <section class="flex flex-col gap-4 rounded-3xl bg-black p-8 text-white md:p-10" aria-labelledby="summary-title">
+          <h2 id="summary-title" class="text-2xl font-medium tracking-tight md:text-3xl">All fixes handled</h2>
+          <p class="text-gray-300">
+            {{ counts().applied }} applied, {{ counts().dismissed }} skipped. Review your resume again to see your new score.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button
+              type="button"
+              (click)="reReview()"
+              [disabled]="reReviewing()"
+              class="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-white px-6 font-medium text-black hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              @if (reReviewing()) {
+                Reviewing your resume...
+              } @else {
+                Review again
+              }
+            </button>
+            <a
+              [routerLink]="['/reviews', id()]"
+              class="inline-flex min-h-12 items-center rounded-full border border-gray-600 px-6 font-medium text-white hover:bg-gray-800"
+            >
+              Back to report
+            </a>
+          </div>
+          @if (reReviewing()) {
+            <p class="text-sm text-gray-300" role="status">This takes about 10 seconds.</p>
+          }
+        </section>
+      }
+
+      @if (current(); as fix) {
+        <section class="flex flex-col gap-6" aria-labelledby="fix-title">
+          <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-3">
+              <p class="text-sm font-medium text-blue-600">Fix {{ index() + 1 }} of {{ fixes().length }}</p>
+              @if (fix.status === 'applied') {
+                <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-900">Applied</span>
+              } @else if (fix.status === 'dismissed') {
+                <span class="rounded-full bg-gray-200 px-3 py-1 text-xs font-medium text-gray-800">Skipped</span>
+              }
+            </div>
+            <h2 id="fix-title" class="text-2xl font-medium tracking-tight text-black md:text-3xl">{{ fix.title }}</h2>
+            <p class="text-lg text-gray-600">{{ fix.hint }}</p>
+          </div>
+
+          @if (isBulletFix()) {
+            <div class="rounded-2xl bg-gray-100 p-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-gray-600">Now</p>
+              <p class="mt-1 text-gray-800">{{ fix.original }}</p>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <label for="fix-draft" class="text-xs font-semibold uppercase tracking-wider text-blue-700">
+                @if (fix.status === 'applied') {
+                  Applied
+                } @else {
+                  Suggested, edit before applying
+                }
+              </label>
+              <textarea
+                id="fix-draft"
+                rows="3"
+                [value]="draft()"
+                (input)="onDraftInput($event)"
+                [readOnly]="fix.status !== 'open'"
+                class="w-full resize-y rounded-2xl border border-blue-600 p-4 text-base text-black focus:outline-none focus:ring-2 focus:ring-blue-600 read-only:border-gray-200 read-only:bg-gray-50"
+              ></textarea>
+              @if (fix.status === 'open' && hasPlaceholder()) {
+                <p class="text-sm text-amber-800">
+                  Replace the parts in [brackets] with your real numbers before applying.
+                </p>
+              }
+            </div>
+          } @else {
+            <p class="rounded-2xl bg-gray-100 p-5 text-gray-700">
+              This fix is about your whole resume, not one bullet. Make the change in your resume, then mark it as done.
+            </p>
+          }
+
+          @if (actionError()) {
+            <p role="alert" class="text-sm text-red-600">{{ actionError() }}</p>
+          }
+
+          <div class="flex flex-wrap items-center gap-3">
+            @if (fix.status === 'open') {
+              @if (isBulletFix()) {
+                <button
+                  type="button"
+                  (click)="apply()"
+                  [disabled]="saving() || !draft().trim()"
+                  class="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Apply
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  (click)="markDone()"
+                  [disabled]="saving()"
+                  class="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Mark as done
+                </button>
+              }
+              <button
+                type="button"
+                (click)="skip()"
+                [disabled]="saving()"
+                class="inline-flex min-h-12 cursor-pointer items-center rounded-full border border-gray-300 px-6 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Skip
+              </button>
+            } @else {
+              <button
+                type="button"
+                (click)="undo()"
+                [disabled]="saving()"
+                class="inline-flex min-h-12 cursor-pointer items-center rounded-full border border-gray-300 px-6 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Undo
+              </button>
+            }
+
+            <div class="ml-auto flex gap-2">
+              <button
+                type="button"
+                (click)="goTo(index() - 1)"
+                [disabled]="index() === 0"
+                class="inline-flex min-h-12 cursor-pointer items-center rounded-full px-4 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                (click)="goTo(index() + 1)"
+                [disabled]="index() === fixes().length - 1"
+                class="inline-flex min-h-12 cursor-pointer items-center rounded-full px-4 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </section>
+      }
+    }
+  }
+</div>

@@ -47,7 +47,15 @@ export interface ReviewFix {
   bulletId?: string;
   original?: string;
   suggestion?: string;
+  appliedText?: string;
   status: FixStatus;
+}
+
+export type FixAction = 'apply' | 'dismiss' | 'done' | 'reopen';
+
+export interface FixUpdate {
+  fix: ReviewFix;
+  contentChanged: boolean;
 }
 
 export interface CategoryFeedback {
@@ -92,6 +100,12 @@ export class ReviewService {
   getReview(id: string): Observable<Review> {
     return this.http
       .get<ApiResponse<Review>>(`${this.reviewUrl}/${id}`)
+      .pipe(map((response) => response.data));
+  }
+
+  updateFix(reviewId: string, fixId: string, action: FixAction, text?: string): Observable<FixUpdate> {
+    return this.http
+      .patch<ApiResponse<FixUpdate>>(`${this.reviewUrl}/${reviewId}/fixes/${fixId}`, { action, text })
       .pipe(map((response) => response.data));
   }
 
