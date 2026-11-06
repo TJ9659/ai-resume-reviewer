@@ -1,20 +1,29 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { LucideFileText } from '@lucide/angular';
+import { LucideTrash } from '@lucide/angular';
 import { forkJoin } from 'rxjs';
 import {
   ResumeService,
   ResumeStats,
+  ResumeStatus,
   ResumeSummary,
   resumeStatus,
 } from '../../core/services/resume';
 import { getErrorMessage } from '../../core/services/auth';
+import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
+import { DashboardTabs } from '../../shared/components/dashboard-tabs/dashboard-tabs';
+
+const STATUS_CLASSES: Record<ResumeStatus, string> = {
+  Reviewed: 'bg-green-100 text-green-900',
+  'Changed since review': 'bg-amber-100 text-amber-900',
+  Draft: 'bg-gray-200 text-gray-800',
+};
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, LucideFileText],
+  imports: [DatePipe, RouterLink, LucideTrash, ConfirmDialog, DashboardTabs],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -25,7 +34,13 @@ export class Dashboard implements OnInit {
   readonly stats = signal<ResumeStats | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal('');
+  readonly deleteError = signal('');
+
+  readonly pendingDelete = signal<ResumeSummary | null>(null);
+  readonly confirmOpen = signal(false);
+
   readonly status = resumeStatus;
+  readonly statusClass = (resume: ResumeSummary) => STATUS_CLASSES[resumeStatus(resume)];
 
   ngOnInit(): void {
     this.loadDashboard();
@@ -47,6 +62,32 @@ export class Dashboard implements OnInit {
       error: (error: HttpErrorResponse) => {
         this.loading.set(false);
         this.errorMessage.set(getErrorMessage(error));
+      },
+    });
+  }
+
+  askToDelete(resume: ResumeSummary) {
+    this.deleteError.set('');
+    this.pendingDelete.set(resume);
+    this.confirmOpen.set(true);
+  }
+
+  deleteConfirmed() {
+    const resume = this.pendingDelete();
+    if (!resume) return;
+
+    const before = this.resumes();
+    this.resumes.set(before.filter((item) => item._id !== resume._id));
+
+    this.resumeService.deleteResume(resume._id).subscribe({
+      next: () => {
+        this.pendingDelete.set(null);
+        this.resumeService.getStats().subscribe((stats) => this.stats.set(stats));
+      },
+      error: (error: HttpErrorResponse) => {
+        this.resumes.set(before);
+        this.pendingDelete.set(null);
+        this.deleteError.set(`Couldn’t delete “${resume.title}”. ${getErrorMessage(error)}`);
       },
     });
   }

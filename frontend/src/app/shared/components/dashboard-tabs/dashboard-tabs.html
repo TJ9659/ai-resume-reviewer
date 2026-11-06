@@ -1,0 +1,26 @@
+<nav aria-label="Dashboard sections" class="flex gap-2 overflow-x-auto border-b border-gray-200">
+  <a
+    routerLink="/dashboard"
+    routerLinkActive="border-black font-medium text-black"
+    [routerLinkActiveOptions]="{ exact: true }"
+    ariaCurrentWhenActive="page"
+    class="inline-flex min-h-12 items-center whitespace-nowrap border-b-2 border-transparent px-4 text-gray-600 hover:text-black"
+  >
+    My resumes
+  </a>
+  <a
+    routerLink="/reviews/new"
+    routerLinkActive="border-black font-medium text-black"
+    ariaCurrentWhenActive="page"
+    class="inline-flex min-h-12 items-center whitespace-nowrap border-b-2 border-transparent px-4 text-gray-600 hover:text-black"
+  >
+    AI review
+  </a>
+  <span
+    aria-disabled="true"
+    title="Coming soon"
+    class="inline-flex min-h-12 items-center whitespace-nowrap border-b-2 border-transparent px-4 text-gray-400"
+  >
+    Templates
+  </span>
+</nav>

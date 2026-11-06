@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -14,6 +14,7 @@ import {
   ReviewTarget,
 } from '../../core/services/review';
 import { ResumeDropzone } from '../../shared/components/resume-dropzone/resume-dropzone';
+import { DashboardTabs } from '../../shared/components/dashboard-tabs/dashboard-tabs';
 
 const MAX_JOB_DESCRIPTION_LENGTH = 5000;
 
@@ -21,7 +22,7 @@ type Source = 'upload' | 'existing';
 
 @Component({
   selector: 'app-ai-review',
-  imports: [ReactiveFormsModule, RouterLink, ResumeDropzone, LucideChevronDown],
+  imports: [ReactiveFormsModule, RouterLink, ResumeDropzone, LucideChevronDown, DashboardTabs],
   templateUrl: './ai-review.html',
   styleUrl: './ai-review.css',
 })
@@ -30,6 +31,8 @@ export class AiReview implements OnInit {
   private readonly resumeService = inject(ResumeService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly router = inject(Router);
+
+  readonly resume = input<string>();
 
   readonly maxJobDescription = MAX_JOB_DESCRIPTION_LENGTH;
 
@@ -70,7 +73,10 @@ export class AiReview implements OnInit {
       next: ({ options, resumes }) => {
         this.options.set(options);
         this.resumes.set(resumes);
-        if (resumes.length) this.form.controls.resumeId.setValue(resumes[0]._id);
+        const requested = resumes.find((resume) => resume._id === this.resume());
+        if (requested) this.source.set('existing');
+        const selected = requested ?? resumes[0];
+        if (selected) this.form.controls.resumeId.setValue(selected._id);
         this.loading.set(false);
       },
       error: (error: HttpErrorResponse) => {
