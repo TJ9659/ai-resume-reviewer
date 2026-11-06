@@ -76,7 +76,7 @@ ${PROBLEM_CHECKLIST}
 
 Step ${first + 1}. Score each category from 0 to 100 using this scale:
 ${SCORING_GUIDE}
-For each category also write a comment of at most 25 words explaining the score, using counts where useful (for example "Only 4 of 14 bullets show a result."). Only criticise what the checklist above treats as a problem.
+For each category also write a comment of at most 25 words explaining the score, using counts where useful (for example "Only 4 of 14 bullets show a result."). Only criticise what the checklist above treats as a problem. Present tense is correct for a current role (dates ending in "Present") and past tense for a past role; never treat that as a mistake.
 
 Step ${first + 2}. List up to 8 fixes, most important first, based on the problems that hurt the resume most.
 - title: at most 6 words.
@@ -84,7 +84,9 @@ Step ${first + 2}. List up to 8 fixes, most important first, based on the proble
 - If the fix is about one bullet, set bulletId to that bullet's id and write suggestion as the complete rewritten bullet.
 - A suggestion may only use facts found in the resume. Do not add details that are not there, such as features, tools, technologies, numbers or results. Where a number would help but is unknown, use a placeholder in square brackets, such as "[X]%" or "[number] users".
 - If the fix is about the whole resume or a section, leave out bulletId and suggestion.
-- Use each bulletId at most once.`;
+- Use each bulletId at most once.
+- Keep the tense of the original role: present tense for a current role, past tense for a past one.
+- Comments, titles and hints are shown to the candidate, so never mention bullet ids such as "b4" in them.`;
 
 export const buildReviewPrompt = (resumeText: string, target: IReviewTarget) => `
 ${INTRO}
@@ -95,10 +97,10 @@ Step 1. Copy the resume into "resume" exactly as written.
 - name: the candidate's name only, without words such as "CV" or "Resume".
 - contact: each contact detail as its own item, such as email, phone, location and links.
 - sections: every section in its original order, with its original heading.
-- entries: one per job, degree, project or similar item, with title (role, degree or project name), subtitle (organisation or school), location and dates. Leave out any of these that are not in the resume.
-- A summary or other paragraph is one entry with no title and the paragraph as one bullet. A skills list is one entry per group, with the group name as the title and each line as a bullet.
+- entries: one per job, degree, project or similar item, with title (role, degree or project name), subtitle (organisation or school, or a project's tech stack), location and dates. For a line like "Gitlytics | Python, Flask", the project name is the title and the tech stack is the subtitle. Leave out any of these that are not in the resume.
+- A summary or other paragraph is one entry with no title and the paragraph as one bullet. In a skills section, each "Group: items" line is its own entry: the group name is the title and the items after the colon are its single bullet (for example "Frameworks: React, Flask" becomes title "Frameworks" with the bullet "React, Flask"). Never put one group's items under another group.
 - bullets: every line under the entry. Give each bullet an id of "b1", "b2", "b3" and so on, counting through the whole resume.
-- Copy the text word for word. Do not fix spelling, grammar or wording, do not merge, split or reorder bullets, and do not leave anything out. Only remove bullet symbols and join lines that the file extraction broke.
+- Copy the text word for word. Do not fix spelling, grammar or wording, do not merge, split or reorder bullets, do not copy any line more than once, and do not leave anything out. Only remove bullet symbols and join lines that the file extraction broke.
 
 ${reviewSteps(2)}
 

@@ -1,5 +1,5 @@
 import { GoogleGenerativeAI, ResponseSchema } from "@google/generative-ai";
-import { GEMINI_MODELS } from "../constants/gemini";
+import { FAST_GEMINI_MODELS } from "../constants/gemini";
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
@@ -10,8 +10,9 @@ export class AiBusyError extends Error {}
 export const generateJson = async (
   prompt: string,
   schema: ResponseSchema,
+  models: readonly string[] = FAST_GEMINI_MODELS,
 ): Promise<Record<string, unknown>> => {
-  for (const modelName of GEMINI_MODELS) {
+  for (const modelName of models) {
     try {
       const model = genAI.getGenerativeModel({
         model: modelName,

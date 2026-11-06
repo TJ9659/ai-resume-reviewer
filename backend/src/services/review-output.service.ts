@@ -104,7 +104,40 @@ export const cleanResume = (value: unknown) => {
   return { resume: cleaned, bulletIds };
 };
 
-export const bulletMap = (content: IResumeContent) =>
+const normalize = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+export const findUnmatchedBullets = (content: IResumeContent, sourceText: string) => {
+  const source = normalize(sourceText);
+  return content.sections
+    .flatMap((section) => section.entries.flatMap((entry) => entry.bullets))
+    .filter((bullet) => !source.includes(normalize(bullet.text)));
+};
+
+export const removeBullets = (
+  content: IResumeContent,
+  bulletIds: Map<string, IBullet>,
+  remove: IBullet[],
+) => {
+  const removeIds = new Set(remove.map((bullet) => bullet.id));
+
+  const sections = content.sections.map((section) => ({
+    ...section,
+    entries: section.entries
+      .map((entry) => ({
+        ...entry,
+        bullets: entry.bullets.filter((bullet) => !removeIds.has(bullet.id)),
+      }))
+      .filter((entry) => entry.title || entry.subtitle || entry.bullets.length),
+  }));
+
+  const keptIds = new Map(
+    [...bulletIds].filter(([, bullet]) => !removeIds.has(bullet.id)),
+  );
+
+  return { content: { ...content, sections }, bulletIds: keptIds };
+};
+
+export const bulletMap =(content: IResumeContent) =>
   new Map(
     content.sections
       .flatMap((section) => section.entries.flatMap((entry) => entry.bullets))

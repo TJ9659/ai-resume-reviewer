@@ -26,11 +26,14 @@ import {
   cleanResume,
   cleanReviewFixes,
   cleanSampleFixes,
+  findUnmatchedBullets,
+  removeBullets,
   scoreLabel,
   scoresOf,
   weightedScore,
 } from "../services/review-output.service";
 import { badRequest, notFound } from "../utils/http-error";
+import { ACCURATE_GEMINI_MODELS } from "../constants/gemini";
 
 const MAX_RESUME_LENGTH = 20000;
 const RESUME_NOT_FOUND = "Resume not found";
@@ -124,12 +127,36 @@ export const analyzeSampleResume = async (req: Request, res: Response) => {
   });
 };
 
+const reviewUploadedText = async (
+  resumeText: string,
+  target: IReviewTarget,
+  models?: readonly string[],
+) => {
+  const aiOutput = await generateJson(buildReviewPrompt(resumeText, target), reviewSchema, models);
+  const { resume: content, bulletIds } = cleanResume(aiOutput.resume);
+  const unmatched = findUnmatchedBullets(content, resumeText);
+  return { aiOutput, content, bulletIds, unmatched };
+};
+
 export const createReview = async (req: Request, res: Response) => {
   const target = readTarget(req.body);
   const resumeText = await readResume(req.file);
-  const aiOutput = await generateJson(buildReviewPrompt(resumeText, target), reviewSchema);
 
-  const { resume: content, bulletIds } = cleanResume(aiOutput.resume);
+  let attempt = await reviewUploadedText(resumeText, target);
+  if (attempt.unmatched.length) {
+    const retry = await reviewUploadedText(resumeText, target, ACCURATE_GEMINI_MODELS);
+    if (retry.unmatched.length < attempt.unmatched.length) attempt = retry;
+  }
+
+  if (attempt.unmatched.length) {
+    console.warn(
+      `Dropped ${attempt.unmatched.length} bullet(s) not found in the uploaded resume:`,
+      attempt.unmatched.map((bullet) => bullet.text),
+    );
+  }
+
+  const { aiOutput } = attempt;
+  const { content, bulletIds } = removeBullets(attempt.content, attempt.bulletIds, attempt.unmatched);
   if (!content.sections.length) {
     throw badRequest("We couldn’t make sense of that resume. Try another PDF or DOCX.");
   }
