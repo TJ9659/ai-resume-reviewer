@@ -3,18 +3,9 @@ import { RouterLink } from '@angular/router';
 import { ReviewService, SampleResult } from '../../core/services/review';
 import { HttpErrorResponse } from '@angular/common/http';
 import { getErrorMessage } from '../../core/services/auth';
+import { categoryLabel } from '../../core/constants/categories';
 import { ResumeDropzone } from '../../shared/components/resume-dropzone/resume-dropzone';
 import { ScoreRing } from '../../shared/components/score-ring/score-ring';
-
-const CATEGORY_LABELS: Record<string, string> = {
-  impact: 'Impact',
-  relevance: 'Relevance',
-  actionVerbs: 'Action verbs',
-  language: 'Language',
-  structure: 'Structure',
-  brevity: 'Brevity',
-  contact: 'Contact',
-};
 
 @Component({
   selector: 'app-sample-report',
@@ -33,7 +24,7 @@ export class SampleReport {
   readonly categories = computed(() =>
     Object.entries(this.result()?.categories ?? {}).map(([key, score]) => ({
       key,
-      label: CATEGORY_LABELS[key] ?? key,
+      label: categoryLabel(key),
       score,
     })),
   );

@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { LucideChevronDown } from '@lucide/angular';
 import { forkJoin, Observable } from 'rxjs';
 import { getErrorMessage } from '../../core/services/auth';
 import { ResumeService, ResumeSummary } from '../../core/services/resume';
@@ -20,7 +21,7 @@ type Source = 'upload' | 'existing';
 
 @Component({
   selector: 'app-ai-review',
-  imports: [ReactiveFormsModule, RouterLink, ResumeDropzone],
+  imports: [ReactiveFormsModule, RouterLink, ResumeDropzone, LucideChevronDown],
   templateUrl: './ai-review.html',
   styleUrl: './ai-review.css',
 })

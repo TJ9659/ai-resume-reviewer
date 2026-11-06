@@ -38,6 +38,34 @@ export interface CreatedReview {
   reviewId: string;
 }
 
+export type FixStatus = 'open' | 'applied' | 'dismissed';
+
+export interface ReviewFix {
+  id: string;
+  title: string;
+  hint: string;
+  bulletId?: string;
+  original?: string;
+  suggestion?: string;
+  status: FixStatus;
+}
+
+export interface CategoryFeedback {
+  score: number;
+  comment: string;
+}
+
+export interface Review {
+  _id: string;
+  resumeId: { _id: string; title: string };
+  target: ReviewTarget;
+  score: number;
+  label: string;
+  categories: Record<string, CategoryFeedback>;
+  fixes: ReviewFix[];
+  createdAt: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -58,6 +86,12 @@ export class ReviewService {
   getOptions(): Observable<ReviewOptions> {
     return this.http
       .get<ApiResponse<ReviewOptions>>(`${this.reviewUrl}/options`)
+      .pipe(map((response) => response.data));
+  }
+
+  getReview(id: string): Observable<Review> {
+    return this.http
+      .get<ApiResponse<Review>>(`${this.reviewUrl}/${id}`)
       .pipe(map((response) => response.data));
   }
 

@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { LucideFileText } from '@lucide/angular';
@@ -14,7 +14,7 @@ import { getErrorMessage } from '../../core/services/auth';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, RouterLink, LucideFileText],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, LucideFileText],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })

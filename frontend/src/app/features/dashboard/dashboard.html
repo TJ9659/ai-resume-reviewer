@@ -13,7 +13,10 @@
   @if (loading()) {
     <p class="py-16 text-center text-gray-500" role="status">Loading your dashboard...</p>
   } @else if (errorMessage()) {
-    <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center" role="alert">
+    <div
+      class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center"
+      role="alert"
+    >
       <p class="text-red-600">{{ errorMessage() }}</p>
       <button
         type="button"
@@ -32,11 +35,15 @@
         </div>
         <div class="flex flex-col gap-2 rounded-3xl bg-gray-100 p-6">
           <span class="text-sm text-gray-600">Average score</span>
-          <span class="text-4xl font-medium tracking-tight text-black">{{ s.averageScore ?? '—' }}</span>
+          <span class="text-4xl font-medium tracking-tight text-black">{{
+            s.averageScore ?? '—'
+          }}</span>
         </div>
         <div class="flex flex-col gap-2 rounded-3xl bg-gray-100 p-6">
           <span class="text-sm text-gray-600">Reviews completed</span>
-          <span class="text-4xl font-medium tracking-tight text-black">{{ s.reviewsCompleted }}</span>
+          <span class="text-4xl font-medium tracking-tight text-black">{{
+            s.reviewsCompleted
+          }}</span>
         </div>
         <div class="flex flex-col gap-2 rounded-3xl bg-gray-100 p-6">
           <span class="text-sm text-gray-600">Last updated</span>
@@ -48,13 +55,18 @@
     }
 
     <section aria-labelledby="my-resumes" class="flex flex-col gap-6">
-      <h2 id="my-resumes" class="text-2xl font-medium tracking-tight text-black md:text-3xl">My resumes</h2>
+      <h2 id="my-resumes" class="text-2xl font-medium tracking-tight text-black md:text-3xl">
+        My resumes
+      </h2>
 
       @if (!resumes().length) {
-        <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center md:p-16">
+        <div
+          class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center md:p-16"
+        >
           <h3 class="text-2xl font-medium tracking-tight text-black md:text-3xl">No resumes yet</h3>
           <p class="max-w-md text-lg text-gray-600">
-            Upload your resume to get a score, exact rewrites for your weakest bullets, and an improved PDF.
+            Upload your resume to get a score, exact rewrites for your weakest bullets, and an
+            improved PDF.
           </p>
           <a
             routerLink="/reviews/new"
@@ -66,32 +78,19 @@
       } @else {
         <ul class="border-b border-gray-200">
           @for (resume of resumes(); track resume._id) {
-            <li class="flex items-center justify-between gap-6 border-t border-gray-200 py-6">
-              <div class="flex min-w-0 items-center gap-4">
-                <svg
-                  lucideFileText
-                  class="h-6 w-6 shrink-0 text-black"
-                  [strokeWidth]="1.75"
-                  aria-hidden="true"
-                ></svg>
-                <div class="min-w-0">
-                  <p class="truncate text-lg font-medium text-black">{{ resume.title }}</p>
-                  <p class="mt-1 text-sm text-gray-500">
-                    {{ status(resume) }} · Edited {{ resume.contentUpdatedAt | date: 'd MMM y' }}
-                  </p>
+            <li class="border-t border-gray-200">
+              @if (resume.latestReview; as latest) {
+                <a
+                  [routerLink]="['/reviews', latest.reviewId]"
+                  class="-mx-4 flex items-center justify-between gap-6 rounded-2xl px-4 py-6 hover:bg-gray-100"
+                >
+                  <ng-container *ngTemplateOutlet="row; context: { $implicit: resume }" />
+                </a>
+              } @else {
+                <div class="flex items-center justify-between gap-6 py-6">
+                  <ng-container *ngTemplateOutlet="row; context: { $implicit: resume }" />
                 </div>
-              </div>
-
-              <div class="flex shrink-0 flex-col items-end">
-                @if (resume.latestReview; as latest) {
-                  <span class="text-3xl font-medium tracking-tight text-black">
-                    {{ latest.score }}
-                  </span>
-                  <span class="text-sm text-gray-500">{{ latest.label }}</span>
-                } @else {
-                  <span class="text-sm text-gray-500">Not reviewed</span>
-                }
-              </div>
+              }
             </li>
           }
         </ul>
@@ -99,3 +98,31 @@
     </section>
   }
 </div>
+
+<ng-template #row let-resume>
+  <div class="flex min-w-0 items-center gap-4">
+    <svg
+      lucideFileText
+      class="h-6 w-6 shrink-0 text-black"
+      [strokeWidth]="1.75"
+      aria-hidden="true"
+    ></svg>
+    <div class="min-w-0">
+      <p class="truncate text-lg font-medium text-black">{{ resume.title }}</p>
+      <p class="mt-1 text-sm text-gray-500">
+        {{ status(resume) }} · Edited {{ resume.contentUpdatedAt | date: 'd MMM y' }}
+      </p>
+    </div>
+  </div>
+
+  <div class="flex shrink-0 flex-col items-end">
+    @if (resume.latestReview; as latest) {
+      <span class="text-3xl font-medium tracking-tight text-black">
+        {{ latest.score }}
+      </span>
+      <span class="text-sm text-gray-500">{{ latest.label }}</span>
+    } @else {
+      <span class="text-sm text-gray-500">Not reviewed</span>
+    }
+  </div>
+</ng-template>

@@ -250,7 +250,10 @@ export const getReviewOptions = (_req: Request, res: Response) => {
 export const getReview = async (req: Request, res: Response) => {
   if (!isValidObjectId(req.params.id)) throw notFound(REVIEW_NOT_FOUND);
 
-  const review = await ReviewModel.findOne({ _id: req.params.id, userId: req.userId });
+  const review = await ReviewModel.findOne({ _id: req.params.id, userId: req.userId }).populate(
+    "resumeId",
+    "title",
+  );
   if (!review) throw notFound(REVIEW_NOT_FOUND);
 
   res.status(200).json({ success: true, data: review });

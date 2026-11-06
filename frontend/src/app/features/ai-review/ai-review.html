@@ -1,6 +1,8 @@
 <div class="mx-auto flex max-w-4xl flex-col gap-10 bg-white py-12 md:py-25">
   <div class="flex flex-col gap-3">
-    <a routerLink="/dashboard" class="text-sm font-medium text-gray-600 hover:text-black">← Dashboard</a>
+    <a routerLink="/dashboard" class="text-sm font-medium text-gray-600 hover:text-black"
+      >← Dashboard</a
+    >
     <h1 class="text-4xl font-medium tracking-tight text-black md:text-5xl">AI review</h1>
     <p class="text-lg text-gray-600">
       Get a score, feedback on each category, and exact rewrites for your weakest bullets.
@@ -10,7 +12,10 @@
   @if (loading()) {
     <p class="py-16 text-center text-gray-500" role="status">Loading...</p>
   } @else if (loadError()) {
-    <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center" role="alert">
+    <div
+      class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center"
+      role="alert"
+    >
       <p class="text-red-600">{{ loadError() }}</p>
       <button
         type="button"
@@ -31,7 +36,11 @@
               type="button"
               (click)="setSource('upload')"
               [attr.aria-pressed]="source() === 'upload'"
-              [class]="source() === 'upload' ? 'border-black bg-black text-white' : 'border-gray-300 bg-white text-black hover:bg-gray-100'"
+              [class]="
+                source() === 'upload'
+                  ? 'border-black bg-black text-white'
+                  : 'border-gray-300 bg-white text-black hover:bg-gray-100'
+              "
               class="min-h-11 cursor-pointer rounded-full border px-5 text-sm font-medium"
             >
               Upload a file
@@ -40,7 +49,11 @@
               type="button"
               (click)="setSource('existing')"
               [attr.aria-pressed]="source() === 'existing'"
-              [class]="source() === 'existing' ? 'border-black bg-black text-white' : 'border-gray-300 bg-white text-black hover:bg-gray-100'"
+              [class]="
+                source() === 'existing'
+                  ? 'border-black bg-black text-white'
+                  : 'border-gray-300 bg-white text-black hover:bg-gray-100'
+              "
               class="min-h-11 cursor-pointer rounded-full border px-5 text-sm font-medium"
             >
               Use one of my resumes
@@ -56,15 +69,23 @@
           />
         } @else {
           <label for="review-resume" class="text-sm font-medium text-black">Resume</label>
-          <select
-            id="review-resume"
-            formControlName="resumeId"
-            class="min-h-13 w-full rounded-2xl border border-gray-300 bg-white px-4 text-base text-black focus:outline-none focus:ring-2 focus:ring-black"
-          >
-            @for (resume of resumes(); track resume._id) {
-              <option [value]="resume._id">{{ resume.title }}</option>
-            }
-          </select>
+          <div class="relative">
+            <select
+              id="review-resume"
+              formControlName="resumeId"
+              class="min-h-13 w-full cursor-pointer appearance-none rounded-2xl border border-gray-300 bg-white pl-4 pr-12 text-base text-black focus:outline-none focus:ring-2 focus:ring-black"
+            >
+              @for (resume of resumes(); track resume._id) {
+                <option [value]="resume._id">{{ resume.title }}</option>
+              }
+            </select>
+            <svg
+              lucideChevronDown
+              class="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-600"
+              [strokeWidth]="1.75"
+              aria-hidden="true"
+            ></svg>
+          </div>
         }
       </fieldset>
 
@@ -74,35 +95,55 @@
         <div class="grid gap-5 md:grid-cols-2">
           <div class="flex flex-col gap-2">
             <label for="review-job-type" class="text-sm font-medium text-black">Job type</label>
-            <select
-              id="review-job-type"
-              formControlName="jobType"
-              [attr.aria-invalid]="form.controls.jobType.touched && form.controls.jobType.invalid"
-              class="min-h-13 w-full rounded-2xl border border-gray-300 bg-white px-4 text-base text-black focus:outline-none focus:ring-2 focus:ring-black"
-            >
-              <option value="" disabled>Choose a job type</option>
-              @for (option of opts.jobTypes; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
-              }
-            </select>
+            <div class="relative">
+              <select
+                id="review-job-type"
+                formControlName="jobType"
+                [attr.aria-invalid]="form.controls.jobType.touched && form.controls.jobType.invalid"
+                class="min-h-13 w-full cursor-pointer appearance-none rounded-2xl border border-gray-300 bg-white pl-4 pr-12 text-base text-black focus:outline-none focus:ring-2 focus:ring-black"
+              >
+                <option value="" disabled>Choose a job type</option>
+                @for (option of opts.jobTypes; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+              <svg
+                lucideChevronDown
+                class="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-600"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></svg>
+            </div>
             @if (form.controls.jobType.touched && form.controls.jobType.invalid) {
               <p class="text-sm text-red-600">Choose a job type.</p>
             }
           </div>
 
           <div class="flex flex-col gap-2">
-            <label for="review-experience" class="text-sm font-medium text-black">Years of experience</label>
-            <select
-              id="review-experience"
-              formControlName="experienceLevel"
-              [attr.aria-invalid]="form.controls.experienceLevel.touched && form.controls.experienceLevel.invalid"
-              class="min-h-13 w-full rounded-2xl border border-gray-300 bg-white px-4 text-base text-black focus:outline-none focus:ring-2 focus:ring-black"
+            <label for="review-experience" class="text-sm font-medium text-black"
+              >Years of experience</label
             >
-              <option value="" disabled>Choose your experience</option>
-              @for (option of opts.experienceLevels; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
-              }
-            </select>
+            <div class="relative">
+              <select
+                id="review-experience"
+                formControlName="experienceLevel"
+                [attr.aria-invalid]="
+                  form.controls.experienceLevel.touched && form.controls.experienceLevel.invalid
+                "
+                class="min-h-13 w-full cursor-pointer appearance-none rounded-2xl border border-gray-300 bg-white pl-4 pr-12 text-base text-black focus:outline-none focus:ring-2 focus:ring-black"
+              >
+                <option value="" disabled>Choose your experience</option>
+                @for (option of opts.experienceLevels; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+              <svg
+                lucideChevronDown
+                class="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-600"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></svg>
+            </div>
             @if (form.controls.experienceLevel.touched && form.controls.experienceLevel.invalid) {
               <p class="text-sm text-red-600">Choose your years of experience.</p>
             }
@@ -111,7 +152,10 @@
 
         <div class="flex flex-col gap-2">
           <label for="review-job-description" class="text-sm font-medium text-black">
-            Job description <span class="font-normal text-gray-600">(optional, makes the review more specific)</span>
+            Job description
+            <span class="font-normal text-gray-600"
+              >(optional, makes the review more specific)</span
+            >
           </label>
           <textarea
             id="review-job-description"
@@ -150,10 +194,13 @@
           }
         </button>
         @if (submitting()) {
-          <p class="text-sm text-gray-600" role="status">This takes about 15 seconds. Please keep this page open.</p>
+          <p class="text-sm text-gray-600" role="status">
+            This takes about 15 seconds. Please keep this page open.
+          </p>
         }
         <p class="max-w-md text-xs text-gray-500">
-          Your resume is sent to Google Gemini for analysis, and Google may keep it to improve its services.
+          Your resume is sent to Google Gemini for analysis, and Google may keep it to improve its
+          services.
           <a routerLink="/privacy" class="underline">Privacy</a>
         </p>
       </div>

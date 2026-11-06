@@ -44,6 +44,12 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('./features/ai-review/ai-review').then((m) => m.AiReview),
       },
+      {
+        path: 'reviews/:id',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/review-report/review-report').then((m) => m.ReviewReport),
+      },
     ],
   },
   // Public routes with Auth Layout e.g. (Login / Register)
