@@ -1,0 +1,136 @@
+import { CategoryKey } from "../constants/categories";
+import { ExperienceLevel } from "../constants/targets";
+import { ICategoryFeedback } from "../models/review.model";
+import { IResumeContent } from "../models/resume.model";
+
+interface RuleCap {
+  score: number;
+  reason: string;
+}
+
+type RuleCaps = Partial<Record<CategoryKey, RuleCap>>;
+
+const SKILLS_HEADING = /skill|technolog|tools|languages|interests|hobbies|references|certific/i;
+const SUMMARY_HEADING = /summary|profile|objective|about/i;
+
+const WEAK_OPENER =
+  /^(responsible for|helped|helping|assisted|worked on|working on|tasked with|duties included|involved in|in charge of|participated in)\b/i;
+const LABEL_OPENER = /^[a-z][a-z &/-]{1,30}:\s/i;
+const PRONOUN = /\b(i|me|my|myself)\b/gi;
+
+const EMAIL = /[\w.+-]+@[\w-]+\.[\w.]+/;
+const EMAIL_ALL = new RegExp(EMAIL.source, "g");
+const PHONE = /\+?\d[\d\s().-]{7,}\d/;
+const LINK_URL = /linkedin\.com|github\.com|gitlab\.com|behance\.net|https?:\/\/|www\.|\b[\w-]+\.(com|dev|io|me|net|org|app|my)\b/i;
+const LINK_LABEL = /\b(linkedin|github|gitlab|portfolio|website|behance|dribbble)\b/i;
+const STREET_ADDRESS =
+  /\b\d+[a-z]?,?\s+[\w\s.,'-]{0,40}\b(road|rd|street|st|avenue|ave|lane|drive|jalan|jln|lorong|taman)\b/i;
+
+const LONG_BULLET_WORDS = 35;
+const WORDS_WORTH_MENTIONING = 50;
+const WORD_LIMIT: Record<ExperienceLevel, number> = {
+  student: 650,
+  junior: 650,
+  early: 800,
+  mid: 1100,
+  senior: 1100,
+};
+
+const clamp = (value: number) => Math.min(100, Math.max(0, Math.round(value)));
+const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+const workBullets = (content: IResumeContent) =>
+  content.sections
+    .filter((section) => !SKILLS_HEADING.test(section.heading) && !SUMMARY_HEADING.test(section.heading))
+    .flatMap((section) => section.entries.flatMap((entry) => entry.bullets))
+    .map((bullet) => bullet.text);
+
+const allBodyText = (content: IResumeContent) =>
+  content.sections
+    .flatMap((section) => [
+      section.heading,
+      ...section.entries.flatMap((entry) => [
+        entry.title ?? "",
+        entry.subtitle ?? "",
+        ...entry.bullets.map((bullet) => bullet.text),
+      ]),
+    ])
+    .join("\n");
+
+const actionVerbCap = (bullets: string[]): RuleCap | undefined => {
+  const weak = bullets.filter((bullet) => WEAK_OPENER.test(bullet) || LABEL_OPENER.test(bullet));
+  if (!weak.length) return undefined;
+  return {
+    score: clamp(100 - 120 * (weak.length / bullets.length)),
+    reason: `${weak.length} of ${bullets.length} bullets open with a weak phrase like "Responsible for" or "Helped", or a label like "Teamwork:". Start them with what you did.`,
+  };
+};
+
+const brevityCap = (content: IResumeContent, bullets: string[], level: ExperienceLevel): RuleCap | undefined => {
+  const words = wordCount(allBodyText(content));
+  const overLimit = Math.max(0, words - WORD_LIMIT[level]);
+  const tooLong = overLimit >= WORDS_WORTH_MENTIONING;
+  const longBullets = bullets.filter((bullet) => wordCount(bullet) > LONG_BULLET_WORDS).length;
+  if (!tooLong && !longBullets) return undefined;
+
+  const problems = [];
+  if (tooLong) problems.push(`about ${words} words, more than the ${WORD_LIMIT[level]} that fits one page at your level`);
+  if (longBullets) problems.push(`${plural(longBullets, "bullet")} over ${LONG_BULLET_WORDS} words`);
+  return {
+    score: clamp(100 - (tooLong ? Math.min(40, overLimit / 10) : 0) - 5 * longBullets),
+    reason: `The resume has ${problems.join(" and ")}. Cut it down so recruiters can scan it quickly.`,
+  };
+};
+
+const languageCap = (content: IResumeContent): RuleCap | undefined => {
+  const pronouns = allBodyText(content).match(PRONOUN)?.length ?? 0;
+  if (!pronouns) return undefined;
+  return {
+    score: clamp(Math.max(40, 100 - 8 * pronouns)),
+    reason: `Uses "I", "me" or "my" ${plural(pronouns, "time")}. Resumes leave these out: write "Built…" rather than "I built…".`,
+  };
+};
+
+const contactCap = (content: IResumeContent): RuleCap | undefined => {
+  const contact = content.contact.join(" | ");
+  const problems: [number, string][] = [];
+
+  if (!content.name.trim()) problems.push([20, "Add your name at the top."]);
+  if (!EMAIL.test(contact)) problems.push([30, "Add an email address."]);
+  if (!PHONE.test(contact)) problems.push([20, "Add a phone number."]);
+  if (!LINK_URL.test(contact.replace(EMAIL_ALL, ""))) {
+    problems.push(
+      LINK_LABEL.test(contact)
+        ? [10, `Your links show only as words like "LinkedIn". Write the address itself, like linkedin.com/in/yourname, so it shows in ATS and on printed copies.`]
+        : [15, "Add a LinkedIn, GitHub or portfolio link."],
+    );
+  }
+  if (STREET_ADDRESS.test(contact)) problems.push([15, "Remove your street address. A city is enough."]);
+
+  if (!problems.length) return undefined;
+  return {
+    score: clamp(100 - problems.reduce((total, [penalty]) => total + penalty, 0)),
+    reason: problems.map(([, message]) => message).join(" "),
+  };
+};
+
+export const ruleCaps = (content: IResumeContent, level: ExperienceLevel): RuleCaps => {
+  const bullets = workBullets(content);
+  return {
+    actionVerbs: actionVerbCap(bullets),
+    brevity: brevityCap(content, bullets, level),
+    language: languageCap(content),
+    contact: contactCap(content),
+  };
+};
+
+export const applyRuleCap = (
+  key: CategoryKey,
+  feedback: ICategoryFeedback,
+  caps: RuleCaps,
+): ICategoryFeedback => {
+  const cap = caps[key];
+  if (!cap || cap.score >= feedback.score) return feedback;
+  return { score: cap.score, comment: cap.reason };
+};

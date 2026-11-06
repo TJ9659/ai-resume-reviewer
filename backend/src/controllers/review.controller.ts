@@ -33,6 +33,8 @@ import {
   weightedScore,
 } from "../services/review-output.service";
 import { badRequest, notFound } from "../utils/http-error";
+import { applyRuleCap, ruleCaps } from "../services/rule-scores";
+import { CATEGORY_KEYS } from "../constants/categories";
 import { ACCURATE_GEMINI_MODELS } from "../constants/gemini";
 
 const MAX_RESUME_LENGTH = 20000;
@@ -93,8 +95,17 @@ const readTarget = (body: Record<string, unknown> | undefined): IReviewTarget =>
   };
 };
 
-const scoreReview = (aiOutput: Record<string, unknown>, bulletIds: Map<string, IBullet>) => {
-  const categories = cleanCategoryFeedback(aiOutput.categories);
+const scoreReview = (
+  aiOutput: Record<string, unknown>,
+  bulletIds: Map<string, IBullet>,
+  content: IResumeContent,
+  target: IReviewTarget,
+) => {
+  const caps = ruleCaps(content, target.experienceLevel);
+  const aiCategories = cleanCategoryFeedback(aiOutput.categories);
+  const categories = Object.fromEntries(
+    CATEGORY_KEYS.map((key) => [key, applyRuleCap(key, aiCategories[key], caps)]),
+  ) as typeof aiCategories;
   const score = weightedScore(scoresOf(categories));
   return {
     categories,
@@ -161,7 +172,7 @@ export const createReview = async (req: Request, res: Response) => {
     throw badRequest("We couldn’t make sense of that resume. Try another PDF or DOCX.");
   }
 
-  const { categories, score, label, fixes } = scoreReview(aiOutput, bulletIds);
+  const { categories, score, label, fixes } = scoreReview(aiOutput, bulletIds, content, target);
   const reviewId = new Types.ObjectId();
   const now = new Date();
 
@@ -213,7 +224,12 @@ export const reviewExistingResume = async (req: Request, res: Response) => {
     buildExistingReviewPrompt(content, target),
     existingReviewSchema,
   );
-  const { categories, score, label, fixes } = scoreReview(aiOutput, bulletMap(content));
+  const { categories, score, label, fixes } = scoreReview(
+    aiOutput,
+    bulletMap(content),
+    content,
+    target,
+  );
 
   const review = await ReviewModel.create({
     userId: req.userId,
