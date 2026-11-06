@@ -1,0 +1,32 @@
+@if (file(); as selected) {
+  <div class="flex w-full items-center justify-between gap-4 rounded-2xl bg-gray-100 p-6 text-left">
+    <div class="flex min-w-0 items-center gap-3">
+      <svg lucideFileText class="h-6 w-6 shrink-0 text-black" [strokeWidth]="1.75" aria-hidden="true"></svg>
+      <p class="truncate font-medium text-black">{{ selected.name }}</p>
+    </div>
+    <button
+      type="button"
+      (click)="remove()"
+      [disabled]="disabled()"
+      class="min-h-11 shrink-0 cursor-pointer rounded-full px-4 text-sm text-black hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      Remove
+    </button>
+  </div>
+} @else {
+  <label
+    class="block w-full cursor-pointer rounded-2xl border-2 border-dashed bg-gray-100 p-12 text-center md:p-20"
+    [class.border-black]="isDragging()"
+    [class.border-transparent]="!isDragging()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="isDragging.set(false)"
+    (drop)="onDrop($event)"
+  >
+    <div class="flex flex-col items-center justify-center gap-2 text-center">
+      <input type="file" class="sr-only" accept=".pdf,.docx" (change)="onFilePicked($event)" />
+      <svg lucideUpload class="h-6 w-6 text-black" [strokeWidth]="1.75" aria-hidden="true"></svg>
+      <p class="text-black">Drop your resume here or click to choose</p>
+      <p class="text-sm text-gray-600">PDF or DOCX, up to 5 MB</p>
+    </div>
+  </label>
+}

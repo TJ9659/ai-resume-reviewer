@@ -9,27 +9,73 @@ export interface SampleFix {
   hint: string;
 }
 
-export interface SampleResult{
+export interface SampleResult {
   score: number;
   label: string;
-  categories: Record<string, number>
+  categories: Record<string, number>;
   fixes: SampleFix[];
   fixCount: number;
+}
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+export interface ReviewOptions {
+  jobTypes: SelectOption[];
+  experienceLevels: SelectOption[];
+}
+
+export interface ReviewTarget {
+  jobType: string;
+  experienceLevel: string;
+  jobDescription?: string;
+}
+
+export interface CreatedReview {
+  resumeId: string;
+  reviewId: string;
 }
 
 @Injectable({
   providedIn: 'root',
 })
-
 export class ReviewService {
   private readonly http = inject(HttpClient);
-  private readonly reviewUrl = `${API_URL}/reviews`
+  private readonly reviewUrl = `${API_URL}/reviews`;
+  private readonly resumeUrl = `${API_URL}/resumes`;
 
-  analyzeSample(file : File): Observable<SampleResult>{
+  analyzeSample(file: File): Observable<SampleResult> {
     const form = new FormData();
     form.append('resume', file);
 
-    return this.http.post<ApiResponse<SampleResult>>(`${this.reviewUrl}/sample`, form).pipe(map((response) => response.data));
+    return this.http
+      .post<ApiResponse<SampleResult>>(`${this.reviewUrl}/sample`, form)
+      .pipe(map((response) => response.data));
   }
 
+  getOptions(): Observable<ReviewOptions> {
+    return this.http
+      .get<ApiResponse<ReviewOptions>>(`${this.reviewUrl}/options`)
+      .pipe(map((response) => response.data));
+  }
+
+  reviewUpload(file: File, target: ReviewTarget): Observable<CreatedReview> {
+    const form = new FormData();
+    form.append('resume', file);
+    form.append('jobType', target.jobType);
+    form.append('experienceLevel', target.experienceLevel);
+    if (target.jobDescription) form.append('jobDescription', target.jobDescription);
+
+    return this.http
+      .post<ApiResponse<CreatedReview>>(this.reviewUrl, form)
+      .pipe(map((response) => response.data));
+  }
+
+  reviewExisting(resumeId: string, target: ReviewTarget): Observable<CreatedReview> {
+    return this.http
+      .post<ApiResponse<CreatedReview>>(`${this.resumeUrl}/${resumeId}/reviews`, target)
+      .pipe(map((response) => response.data));
+  }
 }

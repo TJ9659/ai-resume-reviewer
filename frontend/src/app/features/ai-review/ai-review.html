@@ -1,0 +1,162 @@
+<div class="mx-auto flex max-w-4xl flex-col gap-10 bg-white py-12 md:py-25">
+  <div class="flex flex-col gap-3">
+    <a routerLink="/dashboard" class="text-sm font-medium text-gray-600 hover:text-black">← Dashboard</a>
+    <h1 class="text-4xl font-medium tracking-tight text-black md:text-5xl">AI review</h1>
+    <p class="text-lg text-gray-600">
+      Get a score, feedback on each category, and exact rewrites for your weakest bullets.
+    </p>
+  </div>
+
+  @if (loading()) {
+    <p class="py-16 text-center text-gray-500" role="status">Loading...</p>
+  } @else if (loadError()) {
+    <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center" role="alert">
+      <p class="text-red-600">{{ loadError() }}</p>
+      <button
+        type="button"
+        (click)="loadOptions()"
+        class="min-h-11 cursor-pointer rounded-full border border-gray-300 px-5 font-medium text-black hover:bg-gray-200"
+      >
+        Try again
+      </button>
+    </div>
+  } @else if (options(); as opts) {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-10">
+      <fieldset class="flex flex-col gap-4" [disabled]="submitting()">
+        <legend class="mb-4 text-xl font-medium text-black">1. Which resume?</legend>
+
+        @if (resumes().length) {
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              (click)="setSource('upload')"
+              [attr.aria-pressed]="source() === 'upload'"
+              [class]="source() === 'upload' ? 'border-black bg-black text-white' : 'border-gray-300 bg-white text-black hover:bg-gray-100'"
+              class="min-h-11 cursor-pointer rounded-full border px-5 text-sm font-medium"
+            >
+              Upload a file
+            </button>
+            <button
+              type="button"
+              (click)="setSource('existing')"
+              [attr.aria-pressed]="source() === 'existing'"
+              [class]="source() === 'existing' ? 'border-black bg-black text-white' : 'border-gray-300 bg-white text-black hover:bg-gray-100'"
+              class="min-h-11 cursor-pointer rounded-full border px-5 text-sm font-medium"
+            >
+              Use one of my resumes
+            </button>
+          </div>
+        }
+
+        @if (source() === 'upload') {
+          <app-resume-dropzone
+            [(file)]="file"
+            [disabled]="submitting()"
+            (errorChange)="error.set($event)"
+          />
+        } @else {
+          <label for="review-resume" class="text-sm font-medium text-black">Resume</label>
+          <select
+            id="review-resume"
+            formControlName="resumeId"
+            class="min-h-13 w-full rounded-2xl border border-gray-300 bg-white px-4 text-base text-black focus:outline-none focus:ring-2 focus:ring-black"
+          >
+            @for (resume of resumes(); track resume._id) {
+              <option [value]="resume._id">{{ resume.title }}</option>
+            }
+          </select>
+        }
+      </fieldset>
+
+      <fieldset class="flex flex-col gap-5" [disabled]="submitting()">
+        <legend class="mb-4 text-xl font-medium text-black">2. What are you applying for?</legend>
+
+        <div class="grid gap-5 md:grid-cols-2">
+          <div class="flex flex-col gap-2">
+            <label for="review-job-type" class="text-sm font-medium text-black">Job type</label>
+            <select
+              id="review-job-type"
+              formControlName="jobType"
+              [attr.aria-invalid]="form.controls.jobType.touched && form.controls.jobType.invalid"
+              class="min-h-13 w-full rounded-2xl border border-gray-300 bg-white px-4 text-base text-black focus:outline-none focus:ring-2 focus:ring-black"
+            >
+              <option value="" disabled>Choose a job type</option>
+              @for (option of opts.jobTypes; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+            @if (form.controls.jobType.touched && form.controls.jobType.invalid) {
+              <p class="text-sm text-red-600">Choose a job type.</p>
+            }
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label for="review-experience" class="text-sm font-medium text-black">Years of experience</label>
+            <select
+              id="review-experience"
+              formControlName="experienceLevel"
+              [attr.aria-invalid]="form.controls.experienceLevel.touched && form.controls.experienceLevel.invalid"
+              class="min-h-13 w-full rounded-2xl border border-gray-300 bg-white px-4 text-base text-black focus:outline-none focus:ring-2 focus:ring-black"
+            >
+              <option value="" disabled>Choose your experience</option>
+              @for (option of opts.experienceLevels; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+            @if (form.controls.experienceLevel.touched && form.controls.experienceLevel.invalid) {
+              <p class="text-sm text-red-600">Choose your years of experience.</p>
+            }
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="review-job-description" class="text-sm font-medium text-black">
+            Job description <span class="font-normal text-gray-600">(optional, makes the review more specific)</span>
+          </label>
+          <textarea
+            id="review-job-description"
+            formControlName="jobDescription"
+            rows="7"
+            placeholder="Paste the job ad here"
+            [attr.aria-invalid]="form.controls.jobDescription.invalid"
+            aria-describedby="review-job-description-count"
+            class="w-full resize-y rounded-2xl border border-gray-300 bg-white p-4 text-base text-black placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-black"
+          ></textarea>
+          <p
+            id="review-job-description-count"
+            class="text-right text-sm"
+            [class.text-red-600]="jobDescriptionLength() > maxJobDescription"
+            [class.text-gray-600]="jobDescriptionLength() <= maxJobDescription"
+          >
+            {{ jobDescriptionLength() }} / {{ maxJobDescription }}
+          </p>
+        </div>
+      </fieldset>
+
+      @if (error()) {
+        <p role="alert" class="text-sm text-red-600">{{ error() }}</p>
+      }
+
+      <div class="flex flex-col items-start gap-3">
+        <button
+          type="submit"
+          [disabled]="submitting()"
+          class="inline-flex min-h-13 cursor-pointer items-center justify-center rounded-full bg-black px-8 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          @if (submitting()) {
+            Reviewing your resume...
+          } @else {
+            Review my resume
+          }
+        </button>
+        @if (submitting()) {
+          <p class="text-sm text-gray-600" role="status">This takes about 15 seconds. Please keep this page open.</p>
+        }
+        <p class="max-w-md text-xs text-gray-500">
+          Your resume is sent to Google Gemini for analysis, and Google may keep it to improve its services.
+          <a routerLink="/privacy" class="underline">Privacy</a>
+        </p>
+      </div>
+    </form>
+  }
+</div>

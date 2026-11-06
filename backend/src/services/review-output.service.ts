@@ -104,7 +104,14 @@ export const cleanResume = (value: unknown) => {
   return { resume: cleaned, bulletIds };
 };
 
-export const cleanReviewFixes = (value: unknown, bulletIds: Map<string, IBullet>) => {
+export const bulletMap = (content: IResumeContent) =>
+  new Map(
+    content.sections
+      .flatMap((section) => section.entries.flatMap((entry) => entry.bullets))
+      .map((bullet): [string, IBullet] => [bullet.id, bullet]),
+  );
+
+export const cleanReviewFixes =(value: unknown, bulletIds: Map<string, IBullet>) => {
   const usedBullets = new Set<string>();
   const fixes: IFix[] = [];
 

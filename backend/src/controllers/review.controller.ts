@@ -2,14 +2,17 @@ import { Request, Response } from "express";
 import { ReviewModel } from "../models/review.model";
 import { ResumeModel } from "../models/resume.model";
 import {
+  buildExistingReviewPrompt,
   buildReviewPrompt,
   buildSamplePrompt,
+  existingReviewSchema,
   reviewSchema,
   sampleSchema,
 } from "../prompts/review.prompts";
 import { AiBusyError, generateJson } from "../services/gemini.service";
 import { extractResumeText } from "../services/resume-text.service";
 import {
+  bulletMap,
   cleanCategories,
   cleanCategoryFeedback,
   cleanResume,
@@ -20,10 +23,13 @@ import {
   weightedScore,
 } from "../services/review-output.service";
 import { IReviewTarget } from "../models/review.model";
+import { IBullet, IResumeContent } from "../models/resume.model";
 import {
   EXPERIENCE_LEVEL_KEYS,
+  EXPERIENCE_LEVELS,
   ExperienceLevel,
   JOB_TYPE_KEYS,
+  JOB_TYPES,
   JobType,
   MAX_JOB_DESCRIPTION_LENGTH,
 } from "../constants/targets";
@@ -91,7 +97,21 @@ const readTarget = (body: Record<string, unknown> | undefined): IReviewTarget =>
   };
 };
 
-const sendError =(res: Response, error: unknown, context: string) => {
+const scoreReview = (aiOutput: Record<string, unknown>, bulletIds: Map<string, IBullet>) => {
+  const categories = cleanCategoryFeedback(aiOutput.categories);
+  const score = weightedScore(scoresOf(categories));
+  return {
+    categories,
+    score,
+    label: scoreLabel(score),
+    fixes: cleanReviewFixes(aiOutput.fixes, bulletIds),
+  };
+};
+
+const toOptions = (labels: Record<string, string>) =>
+  Object.entries(labels).map(([value, label]) => ({ value, label }));
+
+const sendError = (res: Response, error: unknown, context: string) => {
   if (error instanceof ResumeInputError) {
     return res.status(400).json({ success: false, message: error.message });
   }
@@ -158,9 +178,7 @@ export const createReview = async (
       );
     }
 
-    const categories = cleanCategoryFeedback(aiOutput.categories);
-    const score = weightedScore(scoresOf(categories));
-    const label = scoreLabel(score);
+    const { categories, score, label, fixes } = scoreReview(aiOutput, bulletIds);
     const reviewId = new Types.ObjectId();
     const now = new Date();
 
@@ -182,7 +200,7 @@ export const createReview = async (
         label,
         categories,
         snapshot: content,
-        fixes: cleanReviewFixes(aiOutput.fixes, bulletIds),
+        fixes,
       });
     } catch (error) {
       await ResumeModel.deleteOne({ _id: resume._id });
@@ -197,6 +215,67 @@ export const createReview = async (
     return sendError(res, error, "Review error");
   }
 };
+
+export const reviewExistingResume = async (
+  req: Request,
+  res: Response,
+): Promise<Response> => {
+  if (!isValidObjectId(req.params.id)) {
+    return res.status(404).json({ success: false, message: "Resume not found" });
+  }
+
+  try {
+    const target = readTarget(req.body);
+
+    const resume = await ResumeModel.findOne({ _id: req.params.id, userId: req.userId });
+    if (!resume) {
+      return res.status(404).json({ success: false, message: "Resume not found" });
+    }
+
+    const content = resume.toObject().content as IResumeContent;
+    if (!content.sections.length) {
+      throw new ResumeInputError("Add some content to this resume before reviewing it.");
+    }
+
+    const aiOutput = await generateJson(
+      buildExistingReviewPrompt(content, target),
+      existingReviewSchema,
+    );
+    const { categories, score, label, fixes } = scoreReview(aiOutput, bulletMap(content));
+
+    const review = await ReviewModel.create({
+      userId: req.userId,
+      resumeId: resume._id,
+      target,
+      score,
+      label,
+      categories,
+      snapshot: content,
+      fixes,
+    });
+
+    await ResumeModel.updateOne(
+      { _id: resume._id },
+      { $set: { latestReview: { reviewId: review._id, score, label, reviewedAt: review.createdAt } } },
+    );
+
+    return res.status(201).json({
+      success: true,
+      data: { resumeId: resume._id, reviewId: review._id },
+    });
+  } catch (error) {
+    return sendError(res, error, "Review existing resume error");
+  }
+};
+
+export const getReviewOptions = (_req: Request, res: Response): Response =>
+  res.status(200).json({
+    success: true,
+    data: {
+      jobTypes: toOptions(JOB_TYPES),
+      experienceLevels: toOptions(EXPERIENCE_LEVELS),
+    },
+  });
 
 export const getReview = async (
   req: Request,
