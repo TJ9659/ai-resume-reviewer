@@ -55,6 +55,13 @@
               Fix step by step
             </a>
           }
+          <button
+            type="button"
+            (click)="previewOpen.set(true)"
+            class="inline-flex min-h-12 cursor-pointer items-center rounded-full border border-gray-600 px-6 font-medium text-white hover:bg-gray-800"
+          >
+            Preview PDF
+          </button>
         </div>
         @if (r.fixes.length) {
           <p class="text-sm text-gray-400">{{ resolvedCount() }} of {{ r.fixes.length }} fixes done</p>
@@ -216,3 +223,7 @@
     </dialog>
   }
 </div>
+
+@if (review(); as r) {
+  <app-resume-preview-dialog [(open)]="previewOpen" [resumeId]="r.resumeId._id" />
+}

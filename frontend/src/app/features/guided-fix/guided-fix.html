@@ -1,4 +1,4 @@
-<div class="mx-auto flex max-w-3xl flex-col gap-10 bg-white py-12 md:py-20">
+<div class="mx-auto flex max-w-6xl flex-col gap-10 bg-white py-12 md:py-20">
   <a
     [routerLink]="['/reviews', id()]"
     class="-mb-6 text-sm font-medium text-gray-600 hover:text-black"
@@ -19,7 +19,10 @@
       </a>
     </div>
   } @else if (loadError()) {
-    <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center" role="alert">
+    <div
+      class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center"
+      role="alert"
+    >
       <p class="text-red-600">{{ loadError() }}</p>
       <button
         type="button"
@@ -71,10 +74,16 @@
       </nav>
 
       @if (allResolved()) {
-        <section class="flex flex-col gap-4 rounded-3xl bg-black p-8 text-white md:p-10" aria-labelledby="summary-title">
-          <h2 id="summary-title" class="text-2xl font-medium tracking-tight md:text-3xl">All fixes handled</h2>
+        <section
+          class="flex flex-col gap-4 rounded-3xl bg-black p-8 text-white md:p-10"
+          aria-labelledby="summary-title"
+        >
+          <h2 id="summary-title" class="text-2xl font-medium tracking-tight md:text-3xl">
+            All fixes handled
+          </h2>
           <p class="text-gray-300">
-            {{ counts().applied }} applied, {{ counts().dismissed }} skipped. Review your resume again to see your new score.
+            {{ counts().applied }} applied, {{ counts().dismissed }} skipped. Review your resume
+            again to see your new score.
           </p>
           <div class="flex flex-wrap gap-3">
             <button
@@ -102,120 +111,155 @@
         </section>
       }
 
-      @if (current(); as fix) {
-        <section class="flex flex-col gap-6" aria-labelledby="fix-title">
-          <div class="flex flex-col gap-2">
-            <div class="flex flex-wrap items-center gap-3">
-              <p class="text-sm font-medium text-blue-600">Fix {{ index() + 1 }} of {{ fixes().length }}</p>
-              @if (fix.status === 'applied') {
-                <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-900">Applied</span>
-              } @else if (fix.status === 'dismissed') {
-                <span class="rounded-full bg-gray-200 px-3 py-1 text-xs font-medium text-gray-800">Skipped</span>
-              }
-            </div>
-            <h2 id="fix-title" class="text-2xl font-medium tracking-tight text-black md:text-3xl">{{ fix.title }}</h2>
-            <p class="text-lg text-gray-600">{{ fix.hint }}</p>
-          </div>
-
-          @if (isBulletFix()) {
-            <div class="rounded-2xl bg-gray-100 p-5">
-              <p class="text-xs font-semibold uppercase tracking-wider text-gray-600">Now</p>
-              <p class="mt-1 text-gray-800">{{ fix.original }}</p>
-            </div>
-
+      <div class="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        @if (current(); as fix) {
+          <section class="flex min-w-0 flex-col gap-6" aria-labelledby="fix-title">
             <div class="flex flex-col gap-2">
-              <label for="fix-draft" class="text-xs font-semibold uppercase tracking-wider text-blue-700">
-                @if (fix.status === 'applied') {
-                  Applied
-                } @else {
-                  Suggested, edit before applying
-                }
-              </label>
-              <textarea
-                id="fix-draft"
-                rows="3"
-                [value]="draft()"
-                (input)="onDraftInput($event)"
-                [readOnly]="fix.status !== 'open'"
-                class="w-full resize-y rounded-2xl border border-blue-600 p-4 text-base text-black focus:outline-none focus:ring-2 focus:ring-blue-600 read-only:border-gray-200 read-only:bg-gray-50"
-              ></textarea>
-              @if (fix.status === 'open' && hasPlaceholder()) {
-                <p class="text-sm text-amber-800">
-                  Replace the parts in [brackets] with your real numbers before applying.
+              <div class="flex flex-wrap items-center gap-3">
+                <p class="text-sm font-medium text-blue-600">
+                  Fix {{ index() + 1 }} of {{ fixes().length }}
                 </p>
-              }
+                @if (fix.status === 'applied') {
+                  <span
+                    class="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-900"
+                    >Applied</span
+                  >
+                } @else if (fix.status === 'dismissed') {
+                  <span class="rounded-full bg-gray-200 px-3 py-1 text-xs font-medium text-gray-800"
+                    >Skipped</span
+                  >
+                }
+              </div>
+              <h2 id="fix-title" class="text-2xl font-medium tracking-tight text-black md:text-3xl">
+                {{ fix.title }}
+              </h2>
+              <p class="text-lg text-gray-600">{{ fix.hint }}</p>
             </div>
-          } @else {
-            <p class="rounded-2xl bg-gray-100 p-5 text-gray-700">
-              This fix is about your whole resume, not one bullet. Make the change in your resume, then mark it as done.
-            </p>
-          }
 
-          @if (actionError()) {
-            <p role="alert" class="text-sm text-red-600">{{ actionError() }}</p>
-          }
+            @if (isBulletFix()) {
+              <div class="rounded-2xl bg-gray-100 p-5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-600">Now</p>
+                <p class="mt-1 text-gray-800">{{ fix.original }}</p>
+              </div>
 
-          <div class="flex flex-wrap items-center gap-3">
-            @if (fix.status === 'open') {
-              @if (isBulletFix()) {
+              <div class="flex flex-col gap-2">
+                <label
+                  for="fix-draft"
+                  class="text-xs font-semibold uppercase tracking-wider text-blue-700"
+                >
+                  @if (fix.status === 'applied') {
+                    Applied
+                  } @else {
+                    Suggested, edit before applying
+                  }
+                </label>
+                <textarea
+                  id="fix-draft"
+                  rows="3"
+                  [value]="draft()"
+                  (input)="onDraftInput($event)"
+                  [readOnly]="fix.status !== 'open'"
+                  class="w-full resize-y rounded-2xl border border-blue-600 p-4 text-base text-black focus:outline-none focus:ring-2 focus:ring-blue-600 read-only:border-gray-200 read-only:bg-gray-50"
+                ></textarea>
+                @if (fix.status === 'open' && hasPlaceholder()) {
+                  <p class="text-sm text-amber-800">
+                    Replace the parts in [brackets] with your real numbers before applying.
+                  </p>
+                }
+              </div>
+            } @else {
+              <p class="rounded-2xl bg-gray-100 p-5 text-gray-700">
+                This fix is about your whole resume, not one bullet. Make the change in your resume,
+                then mark it as done.
+              </p>
+            }
+
+            @if (actionError()) {
+              <p role="alert" class="text-sm text-red-600">{{ actionError() }}</p>
+            }
+
+            <div class="flex flex-wrap items-center gap-3">
+              @if (fix.status === 'open') {
+                @if (isBulletFix()) {
+                  <button
+                    type="button"
+                    (click)="apply()"
+                    [disabled]="saving() || !draft().trim()"
+                    class="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Apply
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="markDone()"
+                    [disabled]="saving()"
+                    class="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Mark as done
+                  </button>
+                }
                 <button
                   type="button"
-                  (click)="apply()"
-                  [disabled]="saving() || !draft().trim()"
-                  class="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  (click)="skip()"
+                  [disabled]="saving()"
+                  class="inline-flex min-h-12 cursor-pointer items-center rounded-full border border-gray-300 px-6 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Apply
+                  Skip
                 </button>
               } @else {
                 <button
                   type="button"
-                  (click)="markDone()"
+                  (click)="undo()"
                   [disabled]="saving()"
-                  class="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  class="inline-flex min-h-12 cursor-pointer items-center rounded-full border border-gray-300 px-6 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Mark as done
+                  Undo
                 </button>
               }
-              <button
-                type="button"
-                (click)="skip()"
-                [disabled]="saving()"
-                class="inline-flex min-h-12 cursor-pointer items-center rounded-full border border-gray-300 px-6 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Skip
-              </button>
-            } @else {
-              <button
-                type="button"
-                (click)="undo()"
-                [disabled]="saving()"
-                class="inline-flex min-h-12 cursor-pointer items-center rounded-full border border-gray-300 px-6 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Undo
-              </button>
-            }
 
-            <div class="ml-auto flex gap-2">
-              <button
-                type="button"
-                (click)="goTo(index() - 1)"
-                [disabled]="index() === 0"
-                class="inline-flex min-h-12 cursor-pointer items-center rounded-full px-4 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                (click)="goTo(index() + 1)"
-                [disabled]="index() === fixes().length - 1"
-                class="inline-flex min-h-12 cursor-pointer items-center rounded-full px-4 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300"
-              >
-                Next
-              </button>
+              <div class="ml-auto flex gap-2">
+                <button
+                  type="button"
+                  (click)="goTo(index() - 1)"
+                  [disabled]="index() === 0"
+                  class="inline-flex min-h-12 cursor-pointer items-center rounded-full px-4 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  (click)="goTo(index() + 1)"
+                  [disabled]="index() === fixes().length - 1"
+                  class="inline-flex min-h-12 cursor-pointer items-center rounded-full px-4 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300"
+                >
+                  Next
+                </button>
+              </div>
             </div>
-          </div>
-        </section>
-      }
+          </section>
+        }
+
+        <aside class="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6" aria-label="Your resume">
+          <p class="text-sm font-medium text-gray-600">
+            Your resume · the highlighted line is this fix
+          </p>
+          @if (resume(); as resumeDetail) {
+            <app-resume-preview
+              class="h-[70vh] min-h-96"
+              [content]="resumeDetail.content"
+              [templateId]="resumeDetail.templateId"
+              [highlightBulletId]="current()?.bulletId"
+            />
+          } @else {
+            <div
+              class="flex h-[70vh] min-h-96 items-center justify-center rounded-2xl bg-gray-100 text-sm text-gray-500"
+            >
+              Loading your resume...
+            </div>
+          }
+        </aside>
+      </div>
     }
   }
 </div>

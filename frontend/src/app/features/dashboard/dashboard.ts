@@ -14,6 +14,7 @@ import {
 import { getErrorMessage } from '../../core/services/auth';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { DashboardTabs } from '../../shared/components/dashboard-tabs/dashboard-tabs';
+import { ResumePreviewDialog } from '../../shared/components/resume-preview-dialog/resume-preview-dialog';
 
 const STATUS_CLASSES: Record<ResumeStatus, string> = {
   Reviewed: 'bg-green-100 text-green-900',
@@ -23,7 +24,7 @@ const STATUS_CLASSES: Record<ResumeStatus, string> = {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, RouterLink, LucideTrash, ConfirmDialog, DashboardTabs],
+  imports: [DatePipe, RouterLink, LucideTrash, ConfirmDialog, DashboardTabs, ResumePreviewDialog],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -38,6 +39,9 @@ export class Dashboard implements OnInit {
 
   readonly pendingDelete = signal<ResumeSummary | null>(null);
   readonly confirmOpen = signal(false);
+
+  readonly previewId = signal<string | null>(null);
+  readonly previewOpen = signal(false);
 
   readonly status = resumeStatus;
   readonly statusClass = (resume: ResumeSummary) => STATUS_CLASSES[resumeStatus(resume)];
@@ -64,6 +68,11 @@ export class Dashboard implements OnInit {
         this.errorMessage.set(getErrorMessage(error));
       },
     });
+  }
+
+  openPreview(resume: ResumeSummary) {
+    this.previewId.set(resume._id);
+    this.previewOpen.set(true);
   }
 
   askToDelete(resume: ResumeSummary) {

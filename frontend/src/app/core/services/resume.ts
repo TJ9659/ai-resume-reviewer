@@ -22,6 +22,36 @@ export interface ResumeSummary {
   latestReview?: LatestReview;
 }
 
+export interface ResumeBullet {
+  id: string;
+  text: string;
+}
+
+export interface ResumeEntry {
+  id: string;
+  title?: string;
+  subtitle?: string;
+  location?: string;
+  dates?: string;
+  bullets: ResumeBullet[];
+}
+
+export interface ResumeSection {
+  id: string;
+  heading: string;
+  entries: ResumeEntry[];
+}
+
+export interface ResumeContent {
+  name: string;
+  contact: string[];
+  sections: ResumeSection[];
+}
+
+export interface ResumeDetail extends ResumeSummary {
+  content: ResumeContent;
+}
+
 export interface ResumeStats {
   totalResumes: number;
   averageScore: number | null;
@@ -46,6 +76,12 @@ export class ResumeService {
   listResumes(): Observable<ResumeSummary[]> {
     return this.http
       .get<ApiResponse<ResumeSummary[]>>(this.resumeUrl)
+      .pipe(map((response) => response.data));
+  }
+
+  getResume(id: string): Observable<ResumeDetail> {
+    return this.http
+      .get<ApiResponse<ResumeDetail>>(`${this.resumeUrl}/${id}`)
       .pipe(map((response) => response.data));
   }
 

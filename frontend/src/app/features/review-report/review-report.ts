@@ -7,12 +7,13 @@ import { CATEGORY_LABELS, categoryLabel } from '../../core/constants/categories'
 import { getErrorMessage } from '../../core/services/auth';
 import { Review, ReviewOptions, ReviewService } from '../../core/services/review';
 import { ScoreRing } from '../../shared/components/score-ring/score-ring';
+import { ResumePreviewDialog } from '../../shared/components/resume-preview-dialog/resume-preview-dialog';
 
 const TOP_FIX_COUNT = 3;
 
 @Component({
   selector: 'app-review-report',
-  imports: [DatePipe, RouterLink, ScoreRing],
+  imports: [DatePipe, RouterLink, ScoreRing, ResumePreviewDialog],
   templateUrl: './review-report.html',
   styleUrl: './review-report.css',
 })
@@ -26,6 +27,7 @@ export class ReviewReport implements OnInit {
   readonly loading = signal(true);
   readonly notFound = signal(false);
   readonly errorMessage = signal('');
+  readonly previewOpen = signal(false);
 
   private readonly feedbackDialog = viewChild<ElementRef<HTMLDialogElement>>('feedbackDialog');
 

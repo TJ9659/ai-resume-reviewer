@@ -120,6 +120,13 @@
                   </a>
                   <button
                     type="button"
+                    (click)="openPreview(resume)"
+                    class="inline-flex min-h-11 cursor-pointer items-center rounded-full px-3 text-sm font-medium text-black hover:bg-gray-100"
+                  >
+                    Preview
+                  </button>
+                  <button
+                    type="button"
                     disabled
                     title="Coming soon"
                     class="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-gray-400"
@@ -152,3 +159,5 @@
   [danger]="true"
   (confirmed)="deleteConfirmed()"
 />
+
+<app-resume-preview-dialog [(open)]="previewOpen" [resumeId]="previewId()" />

@@ -1,0 +1,9 @@
+<div class="relative h-full w-full overflow-hidden rounded-2xl border border-gray-200 bg-gray-100">
+  @if (url(); as src) {
+    <iframe [src]="src" title="Resume preview" class="h-full w-full"></iframe>
+  } @else if (error()) {
+    <p class="p-6 text-sm text-red-600" role="alert">{{ error() }}</p>
+  } @else {
+    <p class="p-6 text-sm text-gray-500" role="status">Drawing your resume...</p>
+  }
+</div>

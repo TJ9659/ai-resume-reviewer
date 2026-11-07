@@ -4,22 +4,26 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideCheck } from '@lucide/angular';
 import { getErrorMessage } from '../../core/services/auth';
 import { FixAction, Review, ReviewFix, ReviewService } from '../../core/services/review';
+import { ResumeDetail, ResumeService } from '../../core/services/resume';
+import { ResumePreview } from '../../shared/components/resume-preview/resume-preview';
 
 const PLACEHOLDER = /\[[^\]]+\]/;
 
 @Component({
   selector: 'app-guided-fix',
-  imports: [RouterLink, LucideCheck],
+  imports: [RouterLink, LucideCheck, ResumePreview],
   templateUrl: './guided-fix.html',
   styleUrl: './guided-fix.css',
 })
 export class GuidedFix implements OnInit {
   private readonly reviewService = inject(ReviewService);
+  private readonly resumeService = inject(ResumeService);
   private readonly router = inject(Router);
 
   readonly id = input.required<string>();
 
   readonly review = signal<Review | null>(null);
+  readonly resume = signal<ResumeDetail | null>(null);
   readonly loading = signal(true);
   readonly notFound = signal(false);
   readonly loadError = signal('');
@@ -57,6 +61,7 @@ export class GuidedFix implements OnInit {
     this.reviewService.getReview(this.id()).subscribe({
       next: (review) => {
         this.review.set(review);
+        this.loadResume(review.resumeId._id);
         const firstOpen = review.fixes.findIndex((fix) => fix.status === 'open');
         this.goTo(firstOpen === -1 ? 0 : firstOpen);
         this.loading.set(false);
@@ -66,6 +71,13 @@ export class GuidedFix implements OnInit {
         if (error.status === 404) this.notFound.set(true);
         else this.loadError.set(getErrorMessage(error));
       },
+    });
+  }
+
+  private loadResume(resumeId: string) {
+    this.resumeService.getResume(resumeId).subscribe({
+      next: (resume) => this.resume.set(resume),
+      error: () => this.resume.set(null),
     });
   }
 
@@ -106,7 +118,8 @@ export class GuidedFix implements OnInit {
     this.actionError.set('');
 
     this.reviewService.updateFix(review._id, fix.id, action, text).subscribe({
-      next: ({ fix: updated }) => {
+      next: ({ fix: updated, contentChanged }) => {
+        if (contentChanged) this.loadResume(review.resumeId._id);
         this.review.set({
           ...review,
           fixes: review.fixes.map((item) => (item.id === updated.id ? updated : item)),
