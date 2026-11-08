@@ -115,6 +115,15 @@ const scoreReview = (
   };
 };
 
+const hasBullets = (content: IResumeContent) => {
+  for (const section of content.sections) {
+    for (const entry of section.entries) {
+      if (entry.bullets.length) return true;
+    }
+  }
+  return false;
+};
+
 const toOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 
@@ -216,7 +225,7 @@ export const reviewExistingResume = async (req: Request, res: Response) => {
   if (!resume) throw notFound(RESUME_NOT_FOUND);
 
   const content = resume.toObject().content as IResumeContent;
-  if (!content.sections.length) {
+  if (!hasBullets(content)) {
     throw badRequest("Add some content to this resume before reviewing it.");
   }
 

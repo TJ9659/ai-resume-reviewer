@@ -2,12 +2,20 @@
   <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-4xl font-medium tracking-tight text-black md:text-5xl">Dashboard</h1>
 
-    <a
-      routerLink="/reviews/new"
-      class="inline-flex min-h-11 items-center justify-center rounded-full bg-black px-5 font-medium text-white transition-colors hover:bg-gray-700"
-    >
-      New review
-    </a>
+    <div class="flex flex-wrap gap-3">
+      <a
+        routerLink="/templates"
+        class="inline-flex min-h-11 items-center justify-center rounded-full border border-gray-300 px-5 font-medium text-black transition-colors hover:bg-gray-100"
+      >
+        Start from scratch
+      </a>
+      <a
+        routerLink="/reviews/new"
+        class="inline-flex min-h-11 items-center justify-center rounded-full bg-black px-5 font-medium text-white transition-colors hover:bg-gray-700"
+      >
+        New review
+      </a>
+    </div>
   </div>
 
   @if (loading()) {
@@ -69,12 +77,20 @@
           <p class="max-w-md text-lg text-gray-600">
             Upload your resume to get a score, exact rewrites for your weakest bullets, and an improved PDF.
           </p>
-          <a
-            routerLink="/reviews/new"
-            class="mt-2 inline-flex min-h-12 items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700"
-          >
-            Review my resume
-          </a>
+          <div class="mt-2 flex flex-wrap justify-center gap-3">
+            <a
+              routerLink="/reviews/new"
+              class="inline-flex min-h-12 items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700"
+            >
+              Review my resume
+            </a>
+            <a
+              routerLink="/templates"
+              class="inline-flex min-h-12 items-center rounded-full border border-gray-300 px-6 font-medium text-black hover:bg-gray-200"
+            >
+              Start from scratch
+            </a>
+          </div>
         </div>
       } @else {
         <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

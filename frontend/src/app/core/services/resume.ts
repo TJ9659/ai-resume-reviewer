@@ -85,6 +85,12 @@ export class ResumeService {
       .pipe(map((response) => response.data));
   }
 
+  createResume(title: string, templateId: TemplateId): Observable<ResumeSummary> {
+    return this.http
+      .post<ApiResponse<ResumeSummary>>(this.resumeUrl, { title, templateId })
+      .pipe(map((response) => response.data));
+  }
+
   updateResume(id: string, changes: { templateId?: TemplateId; title?: string }): Observable<ResumeSummary> {
     return this.http
       .patch<ApiResponse<ResumeSummary>>(`${this.resumeUrl}/${id}`, changes)

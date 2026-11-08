@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  createResume,
   deleteResume,
   getResume,
   getResumeStats,
@@ -15,6 +16,7 @@ const router = Router();
 router.use(requireAuth);
 
 router.get('/', listResumes);
+router.post('/', createResume);
 router.get('/stats', getResumeStats);
 router.get('/:id', getResume);
 router.patch('/:id', updateResume);

@@ -40,6 +40,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
+        path: 'templates',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/templates/templates').then((m) => m.Templates),
+      },
+      {
         path: 'reviews/new',
         canActivate: [authGuard],
         loadComponent: () => import('./features/ai-review/ai-review').then((m) => m.AiReview),

@@ -1,0 +1,80 @@
+<div class="mx-auto flex max-w-4xl flex-col gap-10 bg-white py-12 md:py-25">
+  <div class="flex flex-col gap-3">
+    <h1 class="text-4xl font-medium tracking-tight text-black md:text-5xl">Templates</h1>
+    <p class="max-w-2xl text-lg text-gray-600">
+      Every template is one column with real text, so applicant tracking systems can read it. Pick one to start a
+      blank resume. You can switch templates any time.
+    </p>
+  </div>
+
+  <app-dashboard-tabs />
+
+  <ul class="grid gap-6 md:grid-cols-3">
+    @for (template of templates; track template.id) {
+      <li class="flex flex-col overflow-hidden rounded-3xl border border-gray-200">
+        <app-resume-preview class="h-96 p-3 pb-0" [content]="sample" [templateId]="template.id" />
+
+        <div class="flex flex-1 flex-col gap-2 p-5">
+          <h2 class="text-lg font-medium text-black">{{ template.label }}</h2>
+          <p class="text-sm text-gray-600">{{ template.description }}</p>
+          <button
+            type="button"
+            (click)="choose(template.id)"
+            class="mt-auto inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-black px-5 font-medium text-white hover:bg-gray-700"
+          >
+            Use {{ template.label }}
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+</div>
+
+<dialog
+  #nameDialog
+  aria-labelledby="name-title"
+  (click)="onBackdropClick($event)"
+  (cancel)="onEscape($event)"
+  class="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl bg-white p-0 text-black shadow-2xl backdrop:bg-black/50"
+>
+  <form [formGroup]="form" (ngSubmit)="create()" class="flex flex-col gap-4 p-6 md:p-8">
+    <h2 id="name-title" class="text-2xl font-medium tracking-tight">Name your resume</h2>
+    <p class="text-gray-600">It starts blank with the {{ chosenLabel() }} template. Only you see this name.</p>
+
+    <label class="flex flex-col gap-2">
+      <span class="text-sm font-medium">Resume name</span>
+      <input
+        type="text"
+        formControlName="title"
+        [maxlength]="maxTitleLength"
+        autocomplete="off"
+        class="min-h-12 rounded-xl border border-gray-300 px-4 text-black focus:border-black focus:outline-none"
+      />
+    </label>
+
+    @if (form.controls.title.touched && form.controls.title.invalid) {
+      <p class="text-sm text-red-600" role="alert">Give your resume a name.</p>
+    }
+    @if (error()) {
+      <p class="text-sm text-red-600" role="alert">{{ error() }}</p>
+    }
+
+    <div class="mt-2 flex flex-wrap justify-end gap-3">
+      <button
+        type="button"
+        (click)="cancel()"
+        [disabled]="creating()"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-gray-300 px-5 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="creating()"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-black px-5 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {{ creating() ? 'Creating...' : 'Create resume' }}
+      </button>
+    </div>
+  </form>
+</dialog>
