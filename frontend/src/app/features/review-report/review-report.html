@@ -62,6 +62,13 @@
           >
             Preview PDF
           </button>
+          <a
+            [routerLink]="['/resumes', r.resumeId._id, 'edit']"
+            [queryParams]="{ back: '/reviews/' + r._id }"
+            class="inline-flex min-h-12 items-center rounded-full border border-gray-600 px-6 font-medium text-white hover:bg-gray-800"
+          >
+            Edit resume
+          </a>
         </div>
         @if (r.fixes.length) {
           <p class="text-sm text-gray-400">{{ resolvedCount() }} of {{ r.fixes.length }} fixes done</p>

@@ -39,6 +39,33 @@ export class GuidedFix implements OnInit {
   readonly isBulletFix = computed(() => Boolean(this.current()?.bulletId && this.current()?.original));
   readonly hasPlaceholder = computed(() => PLACEHOLDER.test(this.draft()));
 
+  readonly currentBullet = computed(() => {
+    const bulletId = this.current()?.bulletId;
+    const resume = this.resume();
+    if (!bulletId || !resume) return null;
+
+    for (const section of resume.content.sections) {
+      for (const entry of section.entries) {
+        for (const bullet of entry.bullets) {
+          if (bullet.id === bulletId) return { sectionId: section.id, text: bullet.text };
+        }
+      }
+    }
+    return null;
+  });
+
+  readonly bulletMissing = computed(
+    () => this.isBulletFix() && this.resume() !== null && this.currentBullet() === null,
+  );
+
+  readonly bulletEdited = computed(() => {
+    const fix = this.current();
+    const bullet = this.currentBullet();
+    return fix?.status === 'open' && bullet !== null && bullet.text !== fix.original;
+  });
+
+  readonly backToFixes = computed(() => `/reviews/${this.id()}/fix`);
+
   readonly counts = computed(() => {
     const fixes = this.fixes();
     return {

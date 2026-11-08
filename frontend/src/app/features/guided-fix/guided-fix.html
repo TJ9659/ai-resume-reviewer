@@ -136,10 +136,18 @@
               <p class="text-lg text-gray-600">{{ fix.hint }}</p>
             </div>
 
-            @if (isBulletFix()) {
+            @if (isBulletFix() && bulletMissing() && fix.status === 'open') {
+              <p class="rounded-2xl bg-amber-50 p-5 text-amber-900">
+                This bullet is no longer in your resume, so there’s nothing to apply. Skip this fix, or add the
+                bullet back in the builder.
+              </p>
+            } @else if (isBulletFix()) {
               <div class="rounded-2xl bg-gray-100 p-5">
                 <p class="text-xs font-semibold uppercase tracking-wider text-gray-600">Now</p>
-                <p class="mt-1 text-gray-800">{{ fix.original }}</p>
+                <p class="mt-1 text-gray-800">{{ currentBullet()?.text ?? fix.original }}</p>
+                @if (bulletEdited()) {
+                  <p class="mt-2 text-sm text-gray-600">You changed this bullet since the review.</p>
+                }
               </div>
 
               <div class="flex flex-col gap-2">
@@ -169,9 +177,19 @@
               </div>
             } @else {
               <p class="rounded-2xl bg-gray-100 p-5 text-gray-700">
-                This fix is about your whole resume, not one bullet. Make the change in your resume,
-                then mark it as done.
+                This fix is about your whole resume. Make the change in the builder, then come back and
+                mark it as done.
               </p>
+            }
+
+            @if (isBulletFix() && currentBullet(); as bullet) {
+              <a
+                [routerLink]="['/resumes', r.resumeId._id, 'edit']"
+                [queryParams]="{ step: bullet.sectionId, back: backToFixes() }"
+                class="self-start text-sm font-medium text-black underline hover:text-gray-600"
+              >
+                Edit this section in the builder
+              </a>
             }
 
             @if (actionError()) {
@@ -180,7 +198,7 @@
 
             <div class="flex flex-wrap items-center gap-3">
               @if (fix.status === 'open') {
-                @if (isBulletFix()) {
+                @if (isBulletFix() && !bulletMissing()) {
                   <button
                     type="button"
                     (click)="apply()"
@@ -189,12 +207,19 @@
                   >
                     Apply
                   </button>
-                } @else {
+                } @else if (!isBulletFix()) {
+                  <a
+                    [routerLink]="['/resumes', r.resumeId._id, 'edit']"
+                    [queryParams]="{ step: 'finish', back: backToFixes() }"
+                    class="inline-flex min-h-12 items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700"
+                  >
+                    Edit in builder
+                  </a>
                   <button
                     type="button"
                     (click)="markDone()"
                     [disabled]="saving()"
-                    class="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    class="inline-flex min-h-12 cursor-pointer items-center rounded-full border border-gray-300 px-6 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     Mark as done
                   </button>
