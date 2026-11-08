@@ -11,7 +11,9 @@
         <h2 id="preview-title" class="truncate text-xl font-medium tracking-tight">
           {{ resume()?.title ?? 'Preview' }}
         </h2>
-        <p class="text-sm text-gray-600">Classic template</p>
+        @if (resume(); as r) {
+          <p class="text-sm text-gray-600">{{ templateLabel(r.templateId) }} template</p>
+        }
       </div>
       <div class="flex items-center gap-2">
         <button
@@ -34,8 +36,32 @@
       </div>
     </div>
 
+    @if (resume(); as r) {
+      <div role="group" aria-label="Template" class="flex flex-wrap gap-2 border-b border-gray-200 px-5 py-3 md:px-6">
+        @for (template of templates; track template.id) {
+          <button
+            type="button"
+            (click)="chooseTemplate(template.id)"
+            [attr.aria-pressed]="r.templateId === template.id"
+            [title]="template.description"
+            [class]="
+              r.templateId === template.id
+                ? 'border-black bg-black text-white'
+                : 'border-gray-300 bg-white text-black hover:bg-gray-100'
+            "
+            class="min-h-10 cursor-pointer rounded-full border px-4 text-sm font-medium"
+          >
+            {{ template.label }}
+          </button>
+        }
+      </div>
+    }
+
     <div class="min-h-0 flex-1 p-4 md:p-6">
       @if (resume(); as r) {
+        @if (error()) {
+          <p class="mb-3 text-sm text-red-600" role="alert">{{ error() }}</p>
+        }
         <app-resume-preview class="h-full" [content]="r.content" [templateId]="r.templateId" />
       } @else if (error()) {
         <p class="text-red-600" role="alert">{{ error() }}</p>

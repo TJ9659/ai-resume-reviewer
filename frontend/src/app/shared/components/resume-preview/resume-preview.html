@@ -1,4 +1,11 @@
-<div class="relative h-full w-full overflow-hidden rounded-2xl border border-gray-200 bg-gray-100">
+<div class="flex h-full w-full flex-col gap-3">
+  @if (unsupported().length) {
+    <p class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+      Your resume has {{ unsupported().join(', ') }} text that this template can’t show yet. Those characters will be
+      missing from the PDF.
+    </p>
+  }
+<div class="relative min-h-0 w-full flex-1 overflow-hidden rounded-2xl border border-gray-200 bg-gray-100">
   @if (url(); as src) {
     <iframe [src]="src" title="Resume preview" class="h-full w-full"></iframe>
   } @else if (error()) {
@@ -6,4 +13,5 @@
   } @else {
     <p class="p-6 text-sm text-gray-500" role="status">Drawing your resume...</p>
   }
+</div>
 </div>

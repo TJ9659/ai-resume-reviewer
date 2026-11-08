@@ -2,8 +2,9 @@ import { Component, effect, ElementRef, inject, input, model, signal, viewChild 
 import { HttpErrorResponse } from '@angular/common/http';
 import { LucideDownload, LucideX } from '@lucide/angular';
 import { PdfService } from '../../../core/pdf/pdf.service';
+import { TEMPLATE_OPTIONS, templateLabel } from '../../../core/pdf/templates';
 import { getErrorMessage } from '../../../core/services/auth';
-import { ResumeDetail, ResumeService } from '../../../core/services/resume';
+import { ResumeDetail, ResumeService, TemplateId } from '../../../core/services/resume';
 import { ResumePreview } from '../resume-preview/resume-preview';
 
 @Component({
@@ -23,6 +24,9 @@ export class ResumePreviewDialog {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly downloading = signal(false);
+
+  readonly templates = TEMPLATE_OPTIONS;
+  readonly templateLabel = templateLabel;
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
@@ -45,6 +49,22 @@ export class ResumePreviewDialog {
 
   onBackdropClick(event: MouseEvent) {
     if (event.target === this.dialog().nativeElement) this.close();
+  }
+
+  chooseTemplate(templateId: TemplateId) {
+    const resume = this.resume();
+    if (!resume || resume.templateId === templateId) return;
+
+    const previous = resume.templateId;
+    this.resume.set({ ...resume, templateId });
+    this.error.set('');
+
+    this.resumeService.updateResume(resume._id, { templateId }).subscribe({
+      error: (error: HttpErrorResponse) => {
+        this.resume.set({ ...resume, templateId: previous });
+        this.error.set(`We couldn’t save the template. ${getErrorMessage(error)}`);
+      },
+    });
   }
 
   async download() {

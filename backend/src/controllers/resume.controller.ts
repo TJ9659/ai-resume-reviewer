@@ -2,7 +2,8 @@ import { Request, Response } from "express";
 import { isValidObjectId, Types } from "mongoose";
 import { ResumeModel } from "../models/resume.model";
 import { ReviewModel } from "../models/review.model";
-import { notFound } from "../utils/http-error";
+import { TEMPLATE_IDS, TemplateId } from "../constants/templates";
+import { badRequest, notFound } from "../utils/http-error";
 
 const RESUME_NOT_FOUND = "Resume not found";
 
@@ -54,6 +55,41 @@ export const getResume = async (req: Request, res: Response) => {
   if (!isValidObjectId(req.params.id)) throw notFound(RESUME_NOT_FOUND);
 
   const resume = await ResumeModel.findOne({ _id: req.params.id, userId: req.userId });
+  if (!resume) throw notFound(RESUME_NOT_FOUND);
+
+  res.status(200).json({ success: true, data: resume });
+};
+
+const MAX_TITLE_LENGTH = 100;
+
+const readResumeChanges = (body: Record<string, unknown> | undefined) => {
+  const changes: { templateId?: TemplateId; title?: string } = {};
+
+  if (body?.templateId !== undefined) {
+    if (!TEMPLATE_IDS.includes(body.templateId as TemplateId)) throw badRequest("Unknown template.");
+    changes.templateId = body.templateId as TemplateId;
+  }
+
+  if (body?.title !== undefined) {
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    if (!title) throw badRequest("Give your resume a name.");
+    if (title.length > MAX_TITLE_LENGTH) throw badRequest("That name is too long.");
+    changes.title = title;
+  }
+
+  if (!Object.keys(changes).length) throw badRequest("Nothing to change.");
+  return changes;
+};
+
+export const updateResume = async (req: Request, res: Response) => {
+  if (!isValidObjectId(req.params.id)) throw notFound(RESUME_NOT_FOUND);
+  const changes = readResumeChanges(req.body);
+
+  const resume = await ResumeModel.findOneAndUpdate(
+    { _id: req.params.id, userId: req.userId },
+    { $set: changes },
+    { returnDocument: "after" },
+  ).select("title templateId contentUpdatedAt latestReview");
   if (!resume) throw notFound(RESUME_NOT_FOUND);
 
   res.status(200).json({ success: true, data: resume });

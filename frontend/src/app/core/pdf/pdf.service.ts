@@ -1,14 +1,10 @@
 import { Injectable } from '@angular/core';
-import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { ResumeContent, TemplateId } from '../services/resume';
-import { classicTemplate, TemplateOptions } from './classic-template';
+import { buildResume, TemplateOptions } from './resume-template';
+import { TEMPLATE_THEMES } from './templates';
+import { printableContent } from './unsupported-scripts';
 
 type PdfMake = typeof import('pdfmake/build/pdfmake');
-type Template = (content: ResumeContent, options?: TemplateOptions) => TDocumentDefinitions;
-
-const TEMPLATES: Partial<Record<TemplateId, Template>> = {
-  classic: classicTemplate,
-};
 
 const unwrap = <T>(module: T | { default: T }): T =>
   (module as { default?: T }).default ?? (module as T);
@@ -28,17 +24,19 @@ export class PdfService {
   }
 
   private document(content: ResumeContent, templateId: TemplateId, options?: TemplateOptions) {
-    const template = TEMPLATES[templateId] ?? classicTemplate;
-    return template(content, options);
+    const theme = TEMPLATE_THEMES[templateId] ?? TEMPLATE_THEMES.classic;
+    return buildResume(theme, printableContent(content), options);
   }
 
   private load() {
     this.pdfMake ??= Promise.all([
       import('pdfmake/build/pdfmake'),
       import('pdfmake/build/standard-fonts/Times'),
-    ]).then(([pdfMakeModule, timesModule]) => {
+      import('pdfmake/build/standard-fonts/Helvetica'),
+    ]).then(([pdfMakeModule, timesModule, helveticaModule]) => {
       const pdfMake = unwrap<PdfMake>(pdfMakeModule);
       pdfMake.addFontContainer(unwrap(timesModule));
+      pdfMake.addFontContainer(unwrap(helveticaModule));
       return pdfMake;
     });
     return this.pdfMake;

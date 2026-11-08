@@ -1,6 +1,7 @@
-import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { PdfService } from '../../../core/pdf/pdf.service';
+import { unsupportedScripts } from '../../../core/pdf/unsupported-scripts';
 import { ResumeContent, TemplateId } from '../../../core/services/resume';
 
 const VIEWER_OPTIONS = '#toolbar=0&navpanes=0&view=FitH';
@@ -18,6 +19,8 @@ export class ResumePreview {
   readonly content = input.required<ResumeContent>();
   readonly templateId = input<TemplateId>('classic');
   readonly highlightBulletId = input<string>();
+
+  readonly unsupported = computed(() => unsupportedScripts(this.content()));
 
   readonly url = signal<SafeResourceUrl | null>(null);
   readonly error = signal('');
