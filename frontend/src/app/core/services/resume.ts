@@ -52,6 +52,12 @@ export interface ResumeDetail extends ResumeSummary {
   content: ResumeContent;
 }
 
+export interface ResumeChanges {
+  templateId?: TemplateId;
+  title?: string;
+  content?: ResumeContent;
+}
+
 export interface ResumeStats {
   totalResumes: number;
   averageScore: number | null;
@@ -91,10 +97,18 @@ export class ResumeService {
       .pipe(map((response) => response.data));
   }
 
-  updateResume(id: string, changes: { templateId?: TemplateId; title?: string }): Observable<ResumeSummary> {
+  updateResume(id: string, changes: ResumeChanges): Observable<ResumeSummary> {
     return this.http
       .patch<ApiResponse<ResumeSummary>>(`${this.resumeUrl}/${id}`, changes)
       .pipe(map((response) => response.data));
+  }
+
+  importResume(id: string, file: File): Observable<ResumeContent> {
+    const formData = new FormData();
+    formData.append('resume', file);
+    return this.http
+      .post<ApiResponse<{ content: ResumeContent }>>(`${this.resumeUrl}/${id}/import`, formData)
+      .pipe(map((response) => response.data.content));
   }
 
   getStats(): Observable<ResumeStats> {

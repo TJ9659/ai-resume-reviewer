@@ -10,8 +10,8 @@ export const SAMPLE_CONTENT: ResumeContent = {
       entries: [
         {
           id: 's1e1',
-          title: 'Universiti Malaya',
-          subtitle: 'Bachelor of Computer Science',
+          title: 'Bachelor of Computer Science',
+          subtitle: 'Universiti Malaya',
           location: 'Kuala Lumpur',
           dates: 'Sep 2019 – Jul 2023',
           bullets: [],

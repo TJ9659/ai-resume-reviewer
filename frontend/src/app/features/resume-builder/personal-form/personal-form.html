@@ -1,0 +1,53 @@
+<div class="grid gap-4 sm:grid-cols-2">
+  @for (field of fields; track field.key) {
+    <label class="flex flex-col gap-2">
+      <span class="text-sm font-medium text-black">{{ field.label }}</span>
+      <input
+        [type]="field.type"
+        [value]="details[field.key]"
+        (input)="update(field.key, $event)"
+        [placeholder]="field.placeholder"
+        [autocomplete]="field.autocomplete"
+        maxlength="100"
+        class="min-h-12 rounded-xl border border-gray-300 px-4 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
+      />
+    </label>
+  }
+</div>
+
+<div class="mt-6 flex flex-col gap-3">
+  @for (item of details.other; track $index) {
+    <div class="flex items-end gap-2">
+      <label class="flex flex-1 flex-col gap-2">
+        <span class="text-sm font-medium text-black">Other link or detail</span>
+        <input
+          type="text"
+          [value]="item"
+          (input)="updateOther($index, $event)"
+          placeholder="portfolio.com/alex"
+          maxlength="200"
+          class="min-h-12 rounded-xl border border-gray-300 px-4 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
+        />
+      </label>
+      <button
+        type="button"
+        (click)="removeOther($index)"
+        aria-label="Remove this detail"
+        class="inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full text-gray-600 hover:bg-red-50 hover:text-red-700"
+      >
+        <svg lucideX class="h-5 w-5" aria-hidden="true"></svg>
+      </button>
+    </div>
+  }
+
+  @if (details.other.length < maxOther) {
+    <button
+      type="button"
+      (click)="addOther()"
+      class="inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-full px-3 text-sm font-medium text-black hover:bg-gray-100"
+    >
+      <svg lucidePlus class="h-4 w-4" aria-hidden="true"></svg>
+      Add another link
+    </button>
+  }
+</div>

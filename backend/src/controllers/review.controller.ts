@@ -18,7 +18,8 @@ import {
 } from "../prompts/review.prompts";
 import { existingReviewSchema, reviewSchema, sampleSchema } from "../prompts/review.schemas";
 import { generateJson } from "../services/gemini.service";
-import { extractResumeText } from "../services/resume-text.service";
+import { readResumeFile } from "../services/resume-text.service";
+import { hasBullets } from "../services/resume-content.service";
 import {
   bulletMap,
   cleanCategories,
@@ -37,35 +38,11 @@ import { applyRuleCap, ruleCaps } from "../services/rule-scores";
 import { CATEGORY_KEYS } from "../constants/categories";
 import { ACCURATE_GEMINI_MODELS } from "../constants/gemini";
 
-const MAX_RESUME_LENGTH = 20000;
 const RESUME_NOT_FOUND = "Resume not found";
 const REVIEW_NOT_FOUND = "Review not found";
 
 const titleFromFileName = (fileName: string) =>
   fileName.replace(/\.(pdf|docx)$/i, "").trim().slice(0, 100) || "Untitled resume";
-
-const readResume = async (file?: Express.Multer.File) => {
-  if (!file) throw badRequest("Please upload your resume.");
-
-  let resumeText: string;
-  try {
-    resumeText = (await extractResumeText(file)).trim();
-  } catch {
-    throw badRequest("We couldn’t read that file. Try another PDF or DOCX.");
-  }
-
-  if (!resumeText) {
-    throw badRequest(
-      "We couldn’t find any text in that file. If it’s a scan or an image, upload a text-based PDF or DOCX.",
-    );
-  }
-
-  if (resumeText.length > MAX_RESUME_LENGTH) {
-    throw badRequest("Your resume is too long to review.");
-  }
-
-  return resumeText;
-};
 
 const readTarget = (body: Record<string, unknown> | undefined): IReviewTarget => {
   const jobType = body?.jobType;
@@ -115,20 +92,11 @@ const scoreReview = (
   };
 };
 
-const hasBullets = (content: IResumeContent) => {
-  for (const section of content.sections) {
-    for (const entry of section.entries) {
-      if (entry.bullets.length) return true;
-    }
-  }
-  return false;
-};
-
 const toOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 
 export const analyzeSampleResume = async (req: Request, res: Response) => {
-  const resumeText = await readResume(req.file);
+  const resumeText = await readResumeFile(req.file);
   const aiOutput = await generateJson(buildSamplePrompt(resumeText), sampleSchema);
 
   const categories = cleanCategories(aiOutput.categories);
@@ -160,7 +128,7 @@ const reviewUploadedText = async (
 
 export const createReview = async (req: Request, res: Response) => {
   const target = readTarget(req.body);
-  const resumeText = await readResume(req.file);
+  const resumeText = await readResumeFile(req.file);
 
   let attempt = await reviewUploadedText(resumeText, target);
   if (attempt.unmatched.length) {

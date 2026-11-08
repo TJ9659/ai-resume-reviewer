@@ -45,6 +45,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/templates/templates').then((m) => m.Templates),
       },
       {
+        path: 'resumes/:id/edit',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/resume-builder/resume-builder').then((m) => m.ResumeBuilder),
+      },
+      {
         path: 'reviews/new',
         canActivate: [authGuard],
         loadComponent: () => import('./features/ai-review/ai-review').then((m) => m.AiReview),

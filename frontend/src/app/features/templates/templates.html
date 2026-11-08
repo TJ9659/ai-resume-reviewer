@@ -39,7 +39,9 @@
 >
   <form [formGroup]="form" (ngSubmit)="create()" class="flex flex-col gap-4 p-6 md:p-8">
     <h2 id="name-title" class="text-2xl font-medium tracking-tight">Name your resume</h2>
-    <p class="text-gray-600">It starts blank with the {{ chosenLabel() }} template. Only you see this name.</p>
+    <p class="text-gray-600">
+      It uses the {{ chosenLabel() }} template. Next you can upload an old resume to fill it in, or start blank.
+    </p>
 
     <label class="flex flex-col gap-2">
       <span class="text-sm font-medium">Resume name</span>

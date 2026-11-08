@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { isValidObjectId, Types } from "mongoose";
-import { IResumeContent, ISection, ResumeModel } from "../models/resume.model";
+import { HydratedDocument, isValidObjectId, Types } from "mongoose";
+import { IResume, IResumeContent, ISection, ResumeModel } from "../models/resume.model";
 import { ReviewModel } from "../models/review.model";
 import {
   DEFAULT_TEMPLATE_ID,
@@ -8,7 +8,14 @@ import {
   TEMPLATE_IDS,
   TemplateId,
 } from "../constants/templates";
-import { badRequest, notFound } from "../utils/http-error";
+import { badRequest, HttpError, notFound } from "../utils/http-error";
+import { ACCURATE_GEMINI_MODELS } from "../constants/gemini";
+import { buildImportPrompt } from "../prompts/review.prompts";
+import { importSchema } from "../prompts/review.schemas";
+import { generateJson } from "../services/gemini.service";
+import { readResumeFile } from "../services/resume-text.service";
+import { cleanContent, hasBullets, sameContent } from "../services/resume-content.service";
+import { cleanResume, findUnmatchedBullets, removeBullets } from "../services/review-output.service";
 
 const RESUME_NOT_FOUND = "Resume not found";
 
@@ -99,22 +106,29 @@ export const createResume = async (req: Request, res: Response) => {
     content: blankContent(),
   });
 
-  res.status(201).json({
-    success: true,
-    data: {
-      _id: resume._id,
-      title: resume.title,
-      templateId: resume.templateId,
-      contentUpdatedAt: resume.contentUpdatedAt,
-    },
-  });
+  res.status(201).json({ success: true, data: toSummary(resume) });
 };
 
+const toSummary = (resume: HydratedDocument<IResume>) => ({
+  _id: resume._id,
+  title: resume.title,
+  templateId: resume.templateId,
+  contentUpdatedAt: resume.contentUpdatedAt,
+  latestReview: resume.latestReview,
+});
+
+interface ResumeChanges {
+  templateId?: TemplateId;
+  title?: string;
+  content?: IResumeContent;
+}
+
 const readResumeChanges = (body: Record<string, unknown> | undefined) => {
-  const changes: { templateId?: TemplateId; title?: string } = {};
+  const changes: ResumeChanges = {};
 
   if (body?.templateId !== undefined) changes.templateId = readTemplateId(body.templateId);
   if (body?.title !== undefined) changes.title = readTitle(body.title);
+  if (body?.content !== undefined) changes.content = cleanContent(body.content);
 
   if (!Object.keys(changes).length) throw badRequest("Nothing to change.");
   return changes;
@@ -124,14 +138,59 @@ export const updateResume = async (req: Request, res: Response) => {
   if (!isValidObjectId(req.params.id)) throw notFound(RESUME_NOT_FOUND);
   const changes = readResumeChanges(req.body);
 
-  const resume = await ResumeModel.findOneAndUpdate(
-    { _id: req.params.id, userId: req.userId },
-    { $set: changes },
-    { returnDocument: "after" },
-  ).select("title templateId contentUpdatedAt latestReview");
+  const resume = await ResumeModel.findOne({ _id: req.params.id, userId: req.userId });
   if (!resume) throw notFound(RESUME_NOT_FOUND);
 
-  res.status(200).json({ success: true, data: resume });
+  if (changes.title) resume.title = changes.title;
+  if (changes.templateId) resume.templateId = changes.templateId;
+
+  if (changes.content) {
+    const current = resume.toObject().content as IResumeContent;
+    if (!sameContent(current, changes.content)) {
+      resume.content = changes.content;
+      resume.contentUpdatedAt = new Date();
+    }
+  }
+
+  await resume.save();
+  res.status(200).json({ success: true, data: toSummary(resume) });
+};
+
+const readContentFromText = async (resumeText: string, models?: readonly string[]) => {
+  const aiOutput = await generateJson(buildImportPrompt(resumeText), importSchema, models);
+  const { resume: content, bulletIds } = cleanResume(aiOutput.resume);
+  const unmatched = findUnmatchedBullets(content, resumeText);
+  return { content, bulletIds, unmatched };
+};
+
+export const importResume = async (req: Request, res: Response) => {
+  if (!isValidObjectId(req.params.id)) throw notFound(RESUME_NOT_FOUND);
+
+  const resume = await ResumeModel.findOne({ _id: req.params.id, userId: req.userId });
+  if (!resume) throw notFound(RESUME_NOT_FOUND);
+
+  if (hasBullets(resume.toObject().content as IResumeContent)) {
+    throw new HttpError(409, "This resume already has content. Start a new resume to import a file.");
+  }
+
+  const resumeText = await readResumeFile(req.file);
+
+  let attempt = await readContentFromText(resumeText);
+  if (attempt.unmatched.length) {
+    const retry = await readContentFromText(resumeText, ACCURATE_GEMINI_MODELS);
+    if (retry.unmatched.length < attempt.unmatched.length) attempt = retry;
+  }
+
+  const { content } = removeBullets(attempt.content, attempt.bulletIds, attempt.unmatched);
+  if (!content.sections.length) {
+    throw badRequest("We couldn’t make sense of that resume. Try another PDF or DOCX.");
+  }
+
+  resume.content = content;
+  resume.contentUpdatedAt = new Date();
+  await resume.save();
+
+  res.status(200).json({ success: true, data: { content } });
 };
 
 export const deleteResume = async (req: Request, res: Response) => {

@@ -88,21 +88,32 @@ Step ${first + 2}. List up to 8 fixes, most important first, based on the proble
 - Keep the tense of the original role: present tense for a current role, past tense for a past one.
 - Comments, titles and hints are shown to the candidate, so never mention bullet ids such as "b4" in them.`;
 
+const COPY_RULES = `- name: the candidate's name only, without words such as "CV" or "Resume".
+- contact: each contact detail as its own item, such as email, phone, location and links.
+- sections: every section in its original order, with its original heading.
+- entries: one per job, degree, project or similar item, with title (role, degree or project name), subtitle (organisation or school, or a project's tech stack), location and dates. For a line like "Gitlytics | Python, Flask", the project name is the title and the tech stack is the subtitle. Leave out any of these that are not in the resume.
+- A summary or other paragraph is one entry with no title and the paragraph as one bullet. In a skills section, each "Group: items" line is its own entry: the group name is the title and the items after the colon are its single bullet (for example "Frameworks: React, Flask" becomes title "Frameworks" with the bullet "React, Flask"). Never put one group's items under another group.
+- bullets: every line under the entry. Give each bullet an id of "b1", "b2", "b3" and so on, counting through the whole resume.
+- Copy the text word for word. Do not fix spelling, grammar or wording, do not merge, split or reorder bullets, do not copy any line more than once, and do not leave anything out. Only remove bullet symbols and join lines that the file extraction broke.`;
+
 export const buildReviewPrompt = (resumeText: string, target: IReviewTarget) => `
 ${INTRO}
 
 ${targetBlock(target)}
 
 Step 1. Copy the resume into "resume" exactly as written.
-- name: the candidate's name only, without words such as "CV" or "Resume".
-- contact: each contact detail as its own item, such as email, phone, location and links.
-- sections: every section in its original order, with its original heading.
-- entries: one per job, degree, project or similar item, with title (role, degree or project name), subtitle (organisation or school, or a project's tech stack), location and dates. For a line like "Gitlytics | Python, Flask", the project name is the title and the tech stack is the subtitle. Leave out any of these that are not in the resume.
-- A summary or other paragraph is one entry with no title and the paragraph as one bullet. In a skills section, each "Group: items" line is its own entry: the group name is the title and the items after the colon are its single bullet (for example "Frameworks: React, Flask" becomes title "Frameworks" with the bullet "React, Flask"). Never put one group's items under another group.
-- bullets: every line under the entry. Give each bullet an id of "b1", "b2", "b3" and so on, counting through the whole resume.
-- Copy the text word for word. Do not fix spelling, grammar or wording, do not merge, split or reorder bullets, do not copy any line more than once, and do not leave anything out. Only remove bullet symbols and join lines that the file extraction broke.
+${COPY_RULES}
 
 ${reviewSteps(2)}
+
+${resumeBlock(resumeText)}
+`;
+
+export const buildImportPrompt = (resumeText: string) => `
+You turn a resume file into structured data for a resume editor. Do not judge or improve it.
+
+Copy the resume into "resume" exactly as written.
+${COPY_RULES}
 
 ${resumeBlock(resumeText)}
 `;

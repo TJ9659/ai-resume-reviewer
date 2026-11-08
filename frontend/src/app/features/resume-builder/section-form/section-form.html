@@ -1,0 +1,169 @@
+@let kind = config();
+@let entries = section().entries;
+
+<div class="flex flex-col gap-4">
+  @for (entry of entries; track entry.id; let index = $index) {
+    <article class="flex flex-col gap-4 rounded-3xl border border-gray-200 p-5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="min-w-0 truncate font-medium text-black">{{ entryName(entry, index) }}</h3>
+        <div class="flex shrink-0 items-center">
+          <button
+            type="button"
+            (click)="moveEntry(index, -1)"
+            [disabled]="index === 0"
+            [attr.aria-label]="'Move ' + entryName(entry, index) + ' up'"
+            class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <svg lucideArrowUp class="h-4 w-4" aria-hidden="true"></svg>
+          </button>
+          <button
+            type="button"
+            (click)="moveEntry(index, 1)"
+            [disabled]="index === entries.length - 1"
+            [attr.aria-label]="'Move ' + entryName(entry, index) + ' down'"
+            class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <svg lucideArrowDown class="h-4 w-4" aria-hidden="true"></svg>
+          </button>
+          <button
+            type="button"
+            (click)="removeEntry(index)"
+            [attr.aria-label]="'Remove ' + entryName(entry, index)"
+            class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-gray-600 hover:bg-red-50 hover:text-red-700"
+          >
+            <svg lucideTrash class="h-4 w-4" aria-hidden="true"></svg>
+          </button>
+        </div>
+      </div>
+
+      @if (kind.title || kind.subtitle || kind.location || kind.dates) {
+        <div class="grid gap-4 sm:grid-cols-2">
+          @if (kind.title; as field) {
+            <label class="flex flex-col gap-2">
+              <span class="text-sm font-medium text-black">{{ field.label }}</span>
+              <input
+                type="text"
+                [value]="entry.title ?? ''"
+                (input)="setField(entry, 'title', $event)"
+                [placeholder]="field.placeholder"
+                maxlength="200"
+                class="min-h-12 rounded-xl border border-gray-300 px-4 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
+              />
+            </label>
+          }
+          @if (kind.subtitle; as field) {
+            <label class="flex flex-col gap-2">
+              <span class="text-sm font-medium text-black">{{ field.label }}</span>
+              <input
+                type="text"
+                [value]="entry.subtitle ?? ''"
+                (input)="setField(entry, 'subtitle', $event)"
+                [placeholder]="field.placeholder"
+                maxlength="200"
+                class="min-h-12 rounded-xl border border-gray-300 px-4 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
+              />
+            </label>
+          }
+          @if (kind.location) {
+            <label class="flex flex-col gap-2">
+              <span class="text-sm font-medium text-black">City</span>
+              <input
+                type="text"
+                [value]="entry.location ?? ''"
+                (input)="setField(entry, 'location', $event)"
+                placeholder="Kuala Lumpur"
+                maxlength="200"
+                class="min-h-12 rounded-xl border border-gray-300 px-4 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
+              />
+            </label>
+          }
+          @if (kind.dates) {
+            <label class="flex flex-col gap-2">
+              <span class="text-sm font-medium text-black">Dates</span>
+              <input
+                type="text"
+                [value]="entry.dates ?? ''"
+                (input)="setField(entry, 'dates', $event)"
+                placeholder="Aug 2023 – Present"
+                maxlength="200"
+                class="min-h-12 rounded-xl border border-gray-300 px-4 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
+              />
+            </label>
+          }
+        </div>
+      }
+
+      @if (kind.bulletMode === 'single') {
+        <label class="flex flex-col gap-2">
+          <span class="text-sm font-medium text-black">{{ kind.bulletLabel }}</span>
+          <input
+            type="text"
+            [value]="firstBulletText(entry)"
+            (input)="setFirstBullet(entry, $event)"
+            [placeholder]="kind.bulletPlaceholder"
+            maxlength="500"
+            class="min-h-12 rounded-xl border border-gray-300 px-4 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
+          />
+        </label>
+      } @else if (kind.bulletMode === 'paragraph') {
+        <label class="flex flex-col gap-2">
+          <span class="text-sm font-medium text-black">{{ kind.bulletLabel }}</span>
+          <textarea
+            rows="4"
+            [value]="firstBulletText(entry)"
+            (input)="setFirstBullet(entry, $event)"
+            [placeholder]="kind.bulletPlaceholder"
+            maxlength="500"
+            class="rounded-xl border border-gray-300 px-4 py-3 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
+          ></textarea>
+        </label>
+      } @else {
+        <fieldset class="flex flex-col gap-2">
+          <legend class="mb-2 text-sm font-medium text-black">{{ kind.bulletLabel }}</legend>
+          @for (bullet of entry.bullets; track bullet.id; let bulletIndex = $index) {
+            <div class="flex items-start gap-2">
+              <textarea
+                rows="2"
+                [value]="bullet.text"
+                (input)="setBullet(entry, bulletIndex, $event)"
+                [placeholder]="kind.bulletPlaceholder"
+                [attr.aria-label]="'Bullet ' + (bulletIndex + 1)"
+                maxlength="500"
+                class="flex-1 rounded-xl border border-gray-300 px-4 py-3 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
+              ></textarea>
+              <button
+                type="button"
+                (click)="removeBullet(entry, bulletIndex)"
+                [attr.aria-label]="'Remove bullet ' + (bulletIndex + 1)"
+                class="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-600 hover:bg-red-50 hover:text-red-700"
+              >
+                <svg lucideX class="h-5 w-5" aria-hidden="true"></svg>
+              </button>
+            </div>
+          }
+          @if (entry.bullets.length < maxBullets) {
+            <button
+              type="button"
+              (click)="addBullet(entry)"
+              class="inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-full px-3 text-sm font-medium text-black hover:bg-gray-100"
+            >
+              <svg lucidePlus class="h-4 w-4" aria-hidden="true"></svg>
+              Add a bullet
+            </button>
+          }
+        </fieldset>
+      }
+    </article>
+  }
+
+  @if (canAddEntry()) {
+    <button
+      type="button"
+      (click)="addEntry()"
+      class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-3xl border border-dashed border-gray-300 px-5 font-medium text-black hover:border-black hover:bg-gray-50"
+    >
+      <svg lucidePlus class="h-5 w-5" aria-hidden="true"></svg>
+      {{ kind.addLabel }}
+    </button>
+  }
+</div>

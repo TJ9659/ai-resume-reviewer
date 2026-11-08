@@ -70,54 +70,62 @@ const reviewOutputProperties: Record<string, ResponseSchema> = {
   },
 };
 
+const resumeSchema: ResponseSchema = {
+  type: SchemaType.OBJECT,
+  properties: {
+    name: { type: SchemaType.STRING },
+    contact: stringList,
+    sections: {
+      type: SchemaType.ARRAY,
+      items: {
+        type: SchemaType.OBJECT,
+        properties: {
+          heading: { type: SchemaType.STRING },
+          entries: {
+            type: SchemaType.ARRAY,
+            items: {
+              type: SchemaType.OBJECT,
+              properties: {
+                title: { type: SchemaType.STRING },
+                subtitle: { type: SchemaType.STRING },
+                location: { type: SchemaType.STRING },
+                dates: { type: SchemaType.STRING },
+                bullets: {
+                  type: SchemaType.ARRAY,
+                  items: {
+                    type: SchemaType.OBJECT,
+                    properties: {
+                      id: { type: SchemaType.STRING },
+                      text: { type: SchemaType.STRING },
+                    },
+                    required: ["id", "text"],
+                  },
+                },
+              },
+              required: ["bullets"],
+            },
+          },
+        },
+        required: ["heading", "entries"],
+      },
+    },
+  },
+  required: ["name", "contact", "sections"],
+};
+
 export const reviewSchema: ResponseSchema = {
   type: SchemaType.OBJECT,
   properties: {
-    resume: {
-      type: SchemaType.OBJECT,
-      properties: {
-        name: { type: SchemaType.STRING },
-        contact: stringList,
-        sections: {
-          type: SchemaType.ARRAY,
-          items: {
-            type: SchemaType.OBJECT,
-            properties: {
-              heading: { type: SchemaType.STRING },
-              entries: {
-                type: SchemaType.ARRAY,
-                items: {
-                  type: SchemaType.OBJECT,
-                  properties: {
-                    title: { type: SchemaType.STRING },
-                    subtitle: { type: SchemaType.STRING },
-                    location: { type: SchemaType.STRING },
-                    dates: { type: SchemaType.STRING },
-                    bullets: {
-                      type: SchemaType.ARRAY,
-                      items: {
-                        type: SchemaType.OBJECT,
-                        properties: {
-                          id: { type: SchemaType.STRING },
-                          text: { type: SchemaType.STRING },
-                        },
-                        required: ["id", "text"],
-                      },
-                    },
-                  },
-                  required: ["bullets"],
-                },
-              },
-            },
-            required: ["heading", "entries"],
-          },
-        },
-      },
-      required: ["name", "contact", "sections"],
-    },
+    resume: resumeSchema,
     ...reviewOutputProperties,
   },
   required: ["resume", "problems", "categories", "fixes"],
+};
+
+export const importSchema: ResponseSchema = {
+  type: SchemaType.OBJECT,
+  properties: { resume: resumeSchema },
+  required: ["resume"],
 };
 
 export const existingReviewSchema: ResponseSchema = {

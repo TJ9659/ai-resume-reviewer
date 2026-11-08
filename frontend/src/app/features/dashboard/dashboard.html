@@ -141,14 +141,12 @@
                   >
                     Preview
                   </button>
-                  <button
-                    type="button"
-                    disabled
-                    title="Coming soon"
-                    class="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-gray-400"
+                  <a
+                    [routerLink]="['/resumes', resume._id, 'edit']"
+                    class="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-black hover:bg-gray-100"
                   >
                     Edit
-                  </button>
+                  </a>
                   <button
                     type="button"
                     (click)="askToDelete(resume)"

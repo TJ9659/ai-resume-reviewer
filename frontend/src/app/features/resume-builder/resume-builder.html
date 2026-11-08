@@ -1,0 +1,305 @@
+<div class="mx-auto flex max-w-7xl flex-col gap-8 bg-white py-12 md:py-16">
+  <a [routerLink]="backLink()" class="-mb-4 self-start text-sm font-medium text-gray-600 hover:text-black">
+    {{ backLabel() }}
+  </a>
+
+  @if (loading()) {
+    <p class="py-16 text-center text-gray-500" role="status">Loading your resume...</p>
+  } @else if (loadError()) {
+    <div class="flex flex-col items-center gap-4 rounded-3xl bg-gray-100 p-10 text-center" role="alert">
+      <p class="text-red-600">{{ loadError() }}</p>
+      <button
+        type="button"
+        (click)="load()"
+        class="min-h-11 cursor-pointer rounded-full border border-gray-300 px-5 font-medium text-black hover:bg-gray-200"
+      >
+        Try again
+      </button>
+    </div>
+  } @else if (content(); as c) {
+    <header class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex min-w-0 flex-col gap-2">
+        <p class="truncate text-sm text-gray-600">{{ resume()?.title }}</p>
+        <h1 class="text-4xl font-medium tracking-tight text-black md:text-5xl">Build your resume</h1>
+      </div>
+
+      <p class="text-sm" role="status" aria-live="polite">
+        @switch (saveState()) {
+          @case ('saved') { <span class="text-gray-600">All changes saved</span> }
+          @case ('saving') { <span class="text-gray-600">Saving...</span> }
+          @case ('unsaved') { <span class="text-gray-600">Unsaved changes</span> }
+          @case ('error') {
+            <span class="text-red-600">Not saved. {{ saveError() }}</span>
+            <button type="button" (click)="save()" class="ml-2 cursor-pointer font-medium text-black underline">
+              Try again
+            </button>
+          }
+        }
+      </p>
+    </header>
+
+    @if (currentKey() === 'start') {
+      <section aria-labelledby="start-title" class="flex max-w-2xl flex-col gap-6">
+        <div class="flex flex-col gap-2">
+          <h2 id="start-title" class="text-2xl font-medium tracking-tight text-black md:text-3xl">
+            Have a resume already?
+          </h2>
+          <p class="text-lg text-gray-600">
+            Upload it and we’ll fill in every step for you. You can check and change everything after.
+          </p>
+        </div>
+
+        <app-resume-dropzone [(file)]="importFile" [disabled]="importing()" (errorChange)="importError.set($event)" />
+
+        @if (importError()) {
+          <p class="text-sm text-red-600" role="alert">{{ importError() }}</p>
+        }
+
+        <div class="flex flex-wrap gap-3">
+          <button
+            type="button"
+            (click)="importResume()"
+            [disabled]="importing() || !importFile()"
+            class="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {{ importing() ? 'Reading your resume...' : 'Fill in from this file' }}
+          </button>
+          <button
+            type="button"
+            (click)="goTo('personal')"
+            [disabled]="importing()"
+            class="inline-flex min-h-12 cursor-pointer items-center rounded-full border border-gray-300 px-6 font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Start blank
+          </button>
+        </div>
+      </section>
+    } @else {
+      <div class="grid gap-10 lg:grid-cols-2">
+        <div class="flex min-w-0 flex-col gap-8">
+          <nav aria-label="Steps" class="-mx-1 overflow-x-auto px-1">
+            <ol class="flex gap-2">
+              @for (item of steps(); track item.key; let index = $index) {
+                <li>
+                  <button
+                    type="button"
+                    (click)="goTo(item.key)"
+                    [attr.aria-current]="index === currentIndex() ? 'step' : null"
+                    [class]="
+                      index === currentIndex()
+                        ? 'bg-black text-white'
+                        : 'border border-gray-300 text-black hover:bg-gray-100'
+                    "
+                    class="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-full px-4 text-sm font-medium"
+                  >
+                    {{ item.label }}
+                  </button>
+                </li>
+              }
+            </ol>
+          </nav>
+
+          @if (currentKey() === 'personal') {
+            <section aria-labelledby="step-title" class="flex flex-col gap-6">
+              <div class="flex flex-col gap-2">
+                <h2 id="step-title" class="text-2xl font-medium tracking-tight text-black md:text-3xl">
+                  Personal details
+                </h2>
+                <p class="text-gray-600">How recruiters reach you. A city is enough; leave out your street address.</p>
+              </div>
+              <app-personal-form [content]="c" (changed)="markChanged()" />
+            </section>
+          } @else if (currentSection(); as section) {
+            <section aria-labelledby="step-title" class="flex flex-col gap-6">
+              <div class="flex flex-col gap-2">
+                <h2 id="step-title" class="text-2xl font-medium tracking-tight text-black md:text-3xl">
+                  {{ section.heading }}
+                </h2>
+                <p class="text-gray-600">{{ sectionConfig(section.heading).intro }}</p>
+              </div>
+              <app-section-form [section]="section" (changed)="markChanged()" />
+            </section>
+          } @else {
+            <section aria-labelledby="step-title" class="flex flex-col gap-8">
+              <div class="flex flex-col gap-2">
+                <h2 id="step-title" class="text-2xl font-medium tracking-tight text-black md:text-3xl">
+                  Everything in one place
+                </h2>
+                <p class="text-gray-600">Check every detail, rename or reorder sections, and add new ones.</p>
+              </div>
+
+              <div class="flex flex-col gap-4">
+                <h3 class="text-xl font-medium text-black">Personal details</h3>
+                <app-personal-form [content]="c" (changed)="markChanged()" />
+              </div>
+
+              @for (section of c.sections; track section.id; let index = $index) {
+                <div class="flex flex-col gap-4 border-t border-gray-200 pt-8">
+                  <div class="flex items-end gap-2">
+                    <label class="flex min-w-0 flex-1 flex-col gap-2">
+                      <span class="text-sm font-medium text-gray-600">Section heading</span>
+                      <input
+                        type="text"
+                        [value]="section.heading"
+                        (input)="setHeading(section, $event)"
+                        maxlength="60"
+                        class="min-h-12 rounded-xl border border-gray-300 px-4 text-xl font-medium text-black focus:border-black focus:outline-none"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      (click)="moveSection(index, -1)"
+                      [disabled]="index === 0"
+                      [attr.aria-label]="'Move ' + section.heading + ' up'"
+                      class="inline-flex h-12 w-10 cursor-pointer items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <svg lucideArrowUp class="h-4 w-4" aria-hidden="true"></svg>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="moveSection(index, 1)"
+                      [disabled]="index === c.sections.length - 1"
+                      [attr.aria-label]="'Move ' + section.heading + ' down'"
+                      class="inline-flex h-12 w-10 cursor-pointer items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <svg lucideArrowDown class="h-4 w-4" aria-hidden="true"></svg>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="askToRemove(section)"
+                      [attr.aria-label]="'Remove the ' + section.heading + ' section'"
+                      class="inline-flex h-12 w-10 cursor-pointer items-center justify-center rounded-full text-gray-600 hover:bg-red-50 hover:text-red-700"
+                    >
+                      <svg lucideTrash class="h-4 w-4" aria-hidden="true"></svg>
+                    </button>
+                  </div>
+                  <app-section-form [section]="section" (changed)="markChanged()" />
+                </div>
+              }
+
+              @if (c.sections.length < maxSections) {
+                <div class="flex flex-wrap items-end gap-3 border-t border-gray-200 pt-8">
+                  <div class="flex flex-col gap-2">
+                    <label for="new-section" class="text-sm font-medium text-black">Add a section</label>
+                    <div class="relative">
+                      <select
+                        id="new-section"
+                        #newSection
+                        class="min-h-12 w-full cursor-pointer appearance-none rounded-xl border border-gray-300 bg-white pl-4 pr-12 text-black focus:border-black focus:outline-none"
+                      >
+                        <option value="">Choose a section</option>
+                        @for (heading of newHeadings; track heading) {
+                          <option [value]="heading">{{ heading }}</option>
+                        }
+                      </select>
+                      <svg
+                        lucideChevronDown
+                        class="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-600"
+                        [strokeWidth]="1.75"
+                        aria-hidden="true"
+                      ></svg>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="addSection(newSection)"
+                    class="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-gray-300 px-5 font-medium text-black hover:bg-gray-100"
+                  >
+                    <svg lucidePlus class="h-4 w-4" aria-hidden="true"></svg>
+                    Add
+                  </button>
+                </div>
+              }
+
+              <div class="flex flex-wrap gap-3 rounded-3xl bg-gray-100 p-6">
+                <p class="w-full text-gray-700">Done? Get a score and exact rewrites for your weakest bullets.</p>
+                <a
+                  routerLink="/reviews/new"
+                  [queryParams]="{ resume: id() }"
+                  (click)="save()"
+                  class="inline-flex min-h-12 items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700"
+                >
+                  Review this resume
+                </a>
+              </div>
+            </section>
+          }
+
+          <div class="flex flex-wrap justify-between gap-3 border-t border-gray-200 pt-6">
+            @if (currentIndex() > 0) {
+              <button
+                type="button"
+                (click)="goBy(-1)"
+                class="inline-flex min-h-12 cursor-pointer items-center rounded-full border border-gray-300 px-6 font-medium text-black hover:bg-gray-100"
+              >
+                Back
+              </button>
+            } @else {
+              <span></span>
+            }
+            @if (currentIndex() < steps().length - 1) {
+              <button
+                type="button"
+                (click)="goBy(1)"
+                class="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700"
+              >
+                Next: {{ steps()[currentIndex() + 1].label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <aside aria-label="Preview" class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)]">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Template">
+              @for (template of templates; track template.id) {
+                <button
+                  type="button"
+                  (click)="chooseTemplate(template.id)"
+                  [attr.aria-pressed]="resume()?.templateId === template.id"
+                  [class]="
+                    resume()?.templateId === template.id
+                      ? 'bg-black text-white'
+                      : 'border border-gray-300 text-black hover:bg-gray-100'
+                  "
+                  class="inline-flex min-h-10 cursor-pointer items-center rounded-full px-4 text-sm font-medium"
+                >
+                  {{ template.label }}
+                </button>
+              }
+            </div>
+            <button
+              type="button"
+              (click)="download()"
+              [disabled]="downloading()"
+              class="inline-flex min-h-10 cursor-pointer items-center rounded-full border border-gray-300 px-4 text-sm font-medium text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {{ downloading() ? 'Preparing...' : 'Download PDF' }}
+            </button>
+          </div>
+
+          @if (actionError()) {
+            <p class="text-sm text-red-600" role="alert">{{ actionError() }}</p>
+          }
+
+          @if (previewContent(); as preview) {
+            <app-resume-preview
+              class="h-[70vh] lg:h-auto lg:min-h-0 lg:flex-1"
+              [content]="preview"
+              [templateId]="resume()?.templateId ?? 'classic'"
+            />
+          }
+        </aside>
+      </div>
+    }
+  }
+</div>
+
+<app-confirm-dialog
+  [(open)]="confirmOpen"
+  title="Remove this section?"
+  [message]="'“' + (pendingRemove()?.heading ?? '') + '” and everything in it will be removed from your resume.'"
+  confirmLabel="Remove"
+  [danger]="true"
+  (confirmed)="removeConfirmed()"
+/>

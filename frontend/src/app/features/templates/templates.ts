@@ -68,9 +68,9 @@ export class Templates {
 
     const title = this.form.getRawValue().title.trim();
     this.resumeService.createResume(title, this.chosen()).subscribe({
-      next: () => {
+      next: (resume) => {
         this.dialog().nativeElement.close();
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/resumes', resume._id, 'edit'], { queryParams: { step: 'start' } });
       },
       error: (error: HttpErrorResponse) => {
         this.creating.set(false);
