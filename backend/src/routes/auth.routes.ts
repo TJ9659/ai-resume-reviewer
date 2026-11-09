@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import {
+  deleteAccount,
   getCurrentUser,
   loginUser,
   logoutUser,
@@ -8,18 +8,13 @@ import {
   resendVerification,
   verifyEmail,
 } from '../controllers/auth.controller';
+import { authLimiter } from '../middleware/rate-limits';
+import { requireAuth } from '../middleware/require-auth';
 
 const router = Router();
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  message: { message: 'Too many attempts. Please try again later.' },
-});
-
-router.get('/me', getCurrentUser);
+router.get('/me', requireAuth, getCurrentUser);
+router.delete('/me', requireAuth, deleteAccount);
 router.post('/logout', logoutUser);
 
 router.post('/register', authLimiter, registerUser);

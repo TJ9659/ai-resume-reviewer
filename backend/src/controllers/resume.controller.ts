@@ -15,6 +15,8 @@ import { importSchema } from "../prompts/review.schemas";
 import { generateJson } from "../services/gemini.service";
 import { readResumeFile } from "../services/resume-text.service";
 import { cleanContent, hasBullets, sameContent } from "../services/resume-content.service";
+import { markAiCalled } from "../middleware/rate-limits";
+import { HiddenText, hideDetails, restoreDetails } from "../services/privacy.service";
 import { cleanResume, findUnmatchedBullets, removeBullets } from "../services/review-output.service";
 
 const RESUME_NOT_FOUND = "Resume not found";
@@ -156,8 +158,15 @@ export const updateResume = async (req: Request, res: Response) => {
   res.status(200).json({ success: true, data: toSummary(resume) });
 };
 
-const readContentFromText = async (resumeText: string, models?: readonly string[]) => {
-  const aiOutput = await generateJson(buildImportPrompt(resumeText), importSchema, models);
+const readContentFromText = async (
+  resumeText: string,
+  hidden: HiddenText,
+  models?: readonly string[],
+) => {
+  const aiOutput = restoreDetails(
+    await generateJson(buildImportPrompt(hidden.text), importSchema, models),
+    hidden.restore,
+  );
   const { resume: content, bulletIds } = cleanResume(aiOutput.resume);
   const unmatched = findUnmatchedBullets(content, resumeText);
   return { content, bulletIds, unmatched };
@@ -174,10 +183,12 @@ export const importResume = async (req: Request, res: Response) => {
   }
 
   const resumeText = await readResumeFile(req.file);
+  const hidden = hideDetails(resumeText);
 
-  let attempt = await readContentFromText(resumeText);
+  markAiCalled(res);
+  let attempt = await readContentFromText(resumeText, hidden);
   if (attempt.unmatched.length) {
-    const retry = await readContentFromText(resumeText, ACCURATE_GEMINI_MODELS);
+    const retry = await readContentFromText(resumeText, hidden, ACCURATE_GEMINI_MODELS);
     if (retry.unmatched.length < attempt.unmatched.length) attempt = retry;
   }
 

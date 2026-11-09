@@ -15,11 +15,14 @@ import {
   buildExistingReviewPrompt,
   buildReviewPrompt,
   buildSamplePrompt,
+  formatResumeContent,
 } from "../prompts/review.prompts";
 import { existingReviewSchema, reviewSchema, sampleSchema } from "../prompts/review.schemas";
 import { generateJson } from "../services/gemini.service";
 import { readResumeFile } from "../services/resume-text.service";
 import { hasBullets } from "../services/resume-content.service";
+import { HiddenText, hideDetails, restoreDetails } from "../services/privacy.service";
+import { markAiCalled } from "../middleware/rate-limits";
 import {
   bulletMap,
   cleanCategories,
@@ -97,7 +100,12 @@ const toOptions = (labels: Record<string, string>) =>
 
 export const analyzeSampleResume = async (req: Request, res: Response) => {
   const resumeText = await readResumeFile(req.file);
-  const aiOutput = await generateJson(buildSamplePrompt(resumeText), sampleSchema);
+  const hidden = hideDetails(resumeText);
+  markAiCalled(res);
+  const aiOutput = restoreDetails(
+    await generateJson(buildSamplePrompt(hidden.text), sampleSchema),
+    hidden.restore,
+  );
 
   const categories = cleanCategories(aiOutput.categories);
   const score = weightedScore(categories);
@@ -117,10 +125,14 @@ export const analyzeSampleResume = async (req: Request, res: Response) => {
 
 const reviewUploadedText = async (
   resumeText: string,
+  hidden: HiddenText,
   target: IReviewTarget,
   models?: readonly string[],
 ) => {
-  const aiOutput = await generateJson(buildReviewPrompt(resumeText, target), reviewSchema, models);
+  const aiOutput = restoreDetails(
+    await generateJson(buildReviewPrompt(hidden.text, target), reviewSchema, models),
+    hidden.restore,
+  );
   const { resume: content, bulletIds } = cleanResume(aiOutput.resume);
   const unmatched = findUnmatchedBullets(content, resumeText);
   return { aiOutput, content, bulletIds, unmatched };
@@ -129,18 +141,17 @@ const reviewUploadedText = async (
 export const createReview = async (req: Request, res: Response) => {
   const target = readTarget(req.body);
   const resumeText = await readResumeFile(req.file);
+  const hidden = hideDetails(resumeText);
 
-  let attempt = await reviewUploadedText(resumeText, target);
+  markAiCalled(res);
+  let attempt = await reviewUploadedText(resumeText, hidden, target);
   if (attempt.unmatched.length) {
-    const retry = await reviewUploadedText(resumeText, target, ACCURATE_GEMINI_MODELS);
+    const retry = await reviewUploadedText(resumeText, hidden, target, ACCURATE_GEMINI_MODELS);
     if (retry.unmatched.length < attempt.unmatched.length) attempt = retry;
   }
 
   if (attempt.unmatched.length) {
-    console.warn(
-      `Dropped ${attempt.unmatched.length} bullet(s) not found in the uploaded resume:`,
-      attempt.unmatched.map((bullet) => bullet.text),
-    );
+    console.warn(`Dropped ${attempt.unmatched.length} bullet(s) not found in the uploaded resume`);
   }
 
   const { aiOutput } = attempt;
@@ -197,9 +208,11 @@ export const reviewExistingResume = async (req: Request, res: Response) => {
     throw badRequest("Add some content to this resume before reviewing it.");
   }
 
-  const aiOutput = await generateJson(
-    buildExistingReviewPrompt(content, target),
-    existingReviewSchema,
+  const hidden = hideDetails(formatResumeContent(content), content.name);
+  markAiCalled(res);
+  const aiOutput = restoreDetails(
+    await generateJson(buildExistingReviewPrompt(hidden.text, target), existingReviewSchema),
+    hidden.restore,
   );
   const { categories, score, label, fixes } = scoreReview(
     aiOutput,

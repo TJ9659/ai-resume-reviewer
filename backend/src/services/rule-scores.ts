@@ -2,6 +2,7 @@ import { CategoryKey } from "../constants/categories";
 import { ExperienceLevel } from "../constants/targets";
 import { ICategoryFeedback } from "../models/review.model";
 import { IResumeContent } from "../models/resume.model";
+import { EMAIL, PHONE, STREET_ADDRESS } from "../constants/contact-patterns";
 
 interface RuleCap {
   score: number;
@@ -18,13 +19,9 @@ const WEAK_OPENER =
 const LABEL_OPENER = /^[a-z][a-z &/-]{1,30}:\s/i;
 const PRONOUN = /\b(i|me|my|myself)\b/gi;
 
-const EMAIL = /[\w.+-]+@[\w-]+\.[\w.]+/;
 const EMAIL_ALL = new RegExp(EMAIL.source, "g");
-const PHONE = /\+?\d[\d\s().-]{7,}\d/;
 const LINK_URL = /linkedin\.com|github\.com|gitlab\.com|behance\.net|https?:\/\/|www\.|\b[\w-]+\.(com|dev|io|me|net|org|app|my)\b/i;
 const LINK_LABEL = /\b(linkedin|github|gitlab|portfolio|website|behance|dribbble)\b/i;
-const STREET_ADDRESS =
-  /\b\d+[a-z]?,?\s+[\w\s.,'-]{0,40}\b(road|rd|street|st|avenue|ave|lane|drive|jalan|jln|lorong|taman)\b/i;
 
 const LONG_BULLET_WORDS = 35;
 const WORDS_WORTH_MENTIONING = 50;

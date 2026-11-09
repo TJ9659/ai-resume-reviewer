@@ -1,0 +1,133 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import request from "supertest";
+import { app } from "../app";
+import { generateJson } from "../services/gemini.service";
+import { ResumeModel } from "../models/resume.model";
+import { ReviewModel } from "../models/review.model";
+import { fakeReviewReply, makeDocx, RESUME_LINES, signedInAgent } from "./helpers";
+
+type Agent = Awaited<ReturnType<typeof signedInAgent>>;
+
+const uploadReview = async (agent: Agent) =>
+  agent
+    .post("/api/reviews")
+    .field("jobType", "fullstack")
+    .field("experienceLevel", "junior")
+    .attach("resume", await makeDocx(RESUME_LINES), "Daniel CV.docx");
+
+const sentPrompts = () => {
+  const prompts: string[] = [];
+  for (const call of vi.mocked(generateJson).mock.calls) prompts.push(call[0]);
+  return prompts.join("\n");
+};
+
+describe("reviews", () => {
+  beforeEach(() => {
+    vi.mocked(generateJson).mockResolvedValue(fakeReviewReply());
+  });
+
+  it("reviews an upload and saves the resume and the review", async () => {
+    const agent = await signedInAgent("a@test.com");
+
+    const res = await uploadReview(agent);
+
+    expect(res.status).toBe(201);
+    const resume = await ResumeModel.findById(res.body.data.resumeId);
+    const review = await ReviewModel.findById(res.body.data.reviewId);
+    expect(resume?.title).toBe("Daniel CV");
+    expect(resume?.latestReview?.reviewId.toString()).toBe(review?._id.toString());
+    expect(review?.fixes[0].bulletId).toBe("b2");
+    expect(review?.fixes[0].original).toBe("Worked on the login page");
+  });
+
+  it("never sends the name, email, phone or profile link to Gemini", async () => {
+    const agent = await signedInAgent("a@test.com");
+
+    const res = await uploadReview(agent);
+
+    const prompts = sentPrompts();
+    expect(prompts).not.toContain("Daniel Wong");
+    expect(prompts).not.toContain("daniel.wong@gmail.com");
+    expect(prompts).not.toContain("345 6789");
+    expect(prompts).not.toContain("github.com/danielwong");
+    expect(prompts).toContain("[EMAIL_1]");
+
+    const resume = await ResumeModel.findById(res.body.data.resumeId);
+    expect(resume?.content.name).toBe("Daniel Wong");
+    expect(resume?.content.contact).toEqual([
+      "daniel.wong@gmail.com",
+      "+60 12-345 6789",
+      "github.com/danielwong",
+      "Kuala Lumpur",
+    ]);
+  });
+
+  it("hides details on a re-review of a saved resume too", async () => {
+    const agent = await signedInAgent("a@test.com");
+    const first = await uploadReview(agent);
+    vi.mocked(generateJson).mockClear();
+
+    const res = await agent
+      .post(`/api/resumes/${first.body.data.resumeId}/reviews`)
+      .send({ jobType: "fullstack", experienceLevel: "junior" });
+
+    expect(res.status).toBe(201);
+    const prompts = sentPrompts();
+    expect(prompts).not.toContain("Daniel Wong");
+    expect(prompts).not.toContain("daniel.wong@gmail.com");
+    expect(prompts).toContain("[NAME_1]");
+  });
+
+  it("applies a fix to the saved resume", async () => {
+    const agent = await signedInAgent("a@test.com");
+    const { body } = await uploadReview(agent);
+
+    const res = await agent
+      .patch(`/api/reviews/${body.data.reviewId}/fixes/f1`)
+      .send({ action: "apply", text: "Rebuilt the login page" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.contentChanged).toBe(true);
+    const resume = await ResumeModel.findById(body.data.resumeId);
+    const bullets = resume!.content.sections[0].entries[0].bullets;
+    expect(bullets.find((bullet) => bullet.id === "b2")?.text).toBe("Rebuilt the login page");
+  });
+
+  it("won't let another user read or change a review", async () => {
+    const owner = await signedInAgent("owner@test.com");
+    const stranger = await signedInAgent("stranger@test.com");
+    const { body } = await uploadReview(owner);
+
+    const read = await stranger.get(`/api/reviews/${body.data.reviewId}`);
+    const apply = await stranger
+      .patch(`/api/reviews/${body.data.reviewId}/fixes/f1`)
+      .send({ action: "apply", text: "Hacked" });
+
+    expect(read.status).toBe(404);
+    expect(apply.status).toBe(404);
+  });
+
+  it("asks for a job type before calling Gemini", async () => {
+    const agent = await signedInAgent("a@test.com");
+
+    const res = await agent
+      .post("/api/reviews")
+      .attach("resume", await makeDocx(RESUME_LINES), "resume.docx");
+
+    expect(res.status).toBe(400);
+    expect(generateJson).not.toHaveBeenCalled();
+  });
+
+  it("limits free samples to 3 an hour", async () => {
+    vi.mocked(generateJson).mockResolvedValue({ categories: {}, fixes: [] });
+    const file = await makeDocx(RESUME_LINES);
+    const statuses: number[] = [];
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const res = await request(app).post("/api/reviews/sample").attach("resume", file, "resume.docx");
+      statuses.push(res.status);
+    }
+
+    expect(statuses).toEqual([200, 200, 200, 429]);
+  });
+});

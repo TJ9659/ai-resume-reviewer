@@ -10,7 +10,7 @@ import {
 } from '../controllers/resume.controller';
 import { reviewExistingResume } from '../controllers/review.controller';
 import { requireAuth } from '../middleware/require-auth';
-import { importLimiter, reviewLimiter } from '../middleware/rate-limits';
+import { dailyAiLimiter, importLimiter, reviewLimiter } from '../middleware/rate-limits';
 import { uploadResume } from '../middleware/upload';
 
 const router = Router();
@@ -23,7 +23,7 @@ router.get('/stats', getResumeStats);
 router.get('/:id', getResume);
 router.patch('/:id', updateResume);
 router.delete('/:id', deleteResume);
-router.post('/:id/import', importLimiter, uploadResume, importResume);
-router.post('/:id/reviews', reviewLimiter, reviewExistingResume);
+router.post('/:id/import', importLimiter, dailyAiLimiter, uploadResume, importResume);
+router.post('/:id/reviews', reviewLimiter, dailyAiLimiter, reviewExistingResume);
 
 export default router;

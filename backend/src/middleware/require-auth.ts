@@ -1,26 +1,11 @@
 import { NextFunction, Request, Response } from "express";
-import jwt from "jsonwebtoken";
+import { isValidObjectId } from "mongoose";
+import { readSession } from "../services/session.service";
 
-const JWT_SECRET = process.env.JWT_SECRET;
+export const requireAuth = (req: Request, res: Response, next: NextFunction) => {
+  const userId = readSession(req.cookies?.token);
 
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET is not set");
-}
-
-export const requireAuth = (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  const token = req.cookies?.token;
-
-  if (typeof token !== "string" || !token) {
-    return res.status(401).json({ success: false, message: "Not signed in" });
-  }
-    let userId: string;
-  try {
-    ({userId} = jwt.verify(token, JWT_SECRET) as { userId: string });
-  } catch (error) {
+  if (!userId || !isValidObjectId(userId)) {
     return res.status(401).json({ success: false, message: "Not signed in" });
   }
 

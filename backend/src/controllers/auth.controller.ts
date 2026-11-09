@@ -1,224 +1,167 @@
-import { CookieOptions, Request, Response } from "express";
-import { UserModel } from "../models/auth.model";
+import { Request, Response } from "express";
 import crypto from "node:crypto";
 import argon2 from "argon2";
-import jwt from "jsonwebtoken";
+import { env } from "../config/env";
+import { UserModel } from "../models/auth.model";
+import { ResumeModel } from "../models/resume.model";
+import { ReviewModel } from "../models/review.model";
 import { sendVerificationEmail } from "../services/email.service";
-
-const JWT_SECRET = process.env.JWT_SECRET;
-const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:4200";
-
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET is not set");
-}
+import { endSession, startSession } from "../services/session.service";
+import { badRequest, HttpError } from "../utils/http-error";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 128;
 const VERIFICATION_TOKEN_LIFETIME = 24 * 60 * 60 * 1000;
-const SESSION_LIFETIME = 7 * 24 * 60 * 60 * 1000;
 
 const CHECK_EMAIL_MESSAGE = "Check your email for a confirmation link";
+const WRONG_LOGIN_MESSAGE = "Invalid email or password";
 
-const cookieOptions: CookieOptions = {
-  httpOnly: true,
-  sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
+let dummyHash: Promise<string> | undefined;
+const getDummyHash = () => {
+  if (!dummyHash) dummyHash = argon2.hash("not-a-real-password");
+  return dummyHash;
 };
 
-const hashToken = (token: string) =>
-  crypto.createHash("sha256").update(token).digest("hex");
+const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 
 const createVerificationToken = () => {
   const rawToken = crypto.randomBytes(32).toString("hex");
 
   return {
-    link: `${CLIENT_URL}/verify-email?token=${rawToken}`,
+    link: `${env.appUrl}/verify-email?token=${rawToken}`,
     verificationTokenHash: hashToken(rawToken),
     verificationTokenExpiresAt: new Date(Date.now() + VERIFICATION_TOKEN_LIFETIME),
   };
 };
 
-const normalizeEmail = (email: unknown) =>
-  typeof email === "string" ? email.trim().toLowerCase() : "";
+const normalizeEmail = (email: unknown) => (typeof email === "string" ? email.trim().toLowerCase() : "");
 
-export const registerUser = async (
-  req: Request,
-  res: Response,
-): Promise<Response> => {
-  try {
-    const email = normalizeEmail(req.body?.email);
-    const password = req.body?.password;
-
-    if (!EMAIL_PATTERN.test(email)) {
-      return res.status(400).json({ message: "Enter a valid email address" });
-    }
-
-    if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
-      return res
-        .status(400)
-        .json({ message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` });
-    }
-
-    const existingUser = await UserModel.findOne({ email });
-
-    if (existingUser) {
-      return res.status(201).json({ message: CHECK_EMAIL_MESSAGE });
-    }
-
-    const passwordHash = await argon2.hash(password);
-    const { link, verificationTokenHash, verificationTokenExpiresAt } =
-      createVerificationToken();
-
-    const newUser = new UserModel({
-      email,
-      passwordHash,
-      verificationTokenHash,
-      verificationTokenExpiresAt,
-    });
-
-    await newUser.save();
-
-    await sendVerificationEmail(email, link);
-
-    return res.status(201).json({ message: CHECK_EMAIL_MESSAGE });
-  } catch (error) {
-    console.error("Register error:", error);
-    return res.status(500).json({ message: "Error registering user" });
+const readNewPassword = (password: unknown) => {
+  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
+    throw badRequest(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
   }
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    throw badRequest(`Password must be at most ${MAX_PASSWORD_LENGTH} characters`);
+  }
+  return password;
 };
 
-export const verifyEmail = async (
-  req: Request,
-  res: Response,
-): Promise<Response> => {
-  try {
-    const token = req.body?.token;
+export const registerUser = async (req: Request, res: Response) => {
+  const email = normalizeEmail(req.body?.email);
+  if (!EMAIL_PATTERN.test(email)) throw badRequest("Enter a valid email address");
+  const password = readNewPassword(req.body?.password);
 
-    if (typeof token !== "string" || !token) {
-      return res.status(400).json({ message: "Invalid or expired link" });
-    }
+  const passwordHash = await argon2.hash(password);
+  const existingUser = await UserModel.findOne({ email });
 
-    const user = await UserModel.findOne({
-      verificationTokenHash: hashToken(token),
-      verificationTokenExpiresAt: { $gt: new Date() },
-    });
+  if (existingUser?.emailVerified) {
+    res.status(201).json({ success: true, message: CHECK_EMAIL_MESSAGE });
+    return;
+  }
 
-    if (!user) {
-      return res.status(400).json({ message: "Invalid or expired link" });
-    }
+  const { link, verificationTokenHash, verificationTokenExpiresAt } = createVerificationToken();
 
-    user.emailVerified = true;
-    user.verificationTokenHash = undefined;
-    user.verificationTokenExpiresAt = undefined;
+  if (existingUser) {
+    existingUser.passwordHash = passwordHash;
+    existingUser.verificationTokenHash = verificationTokenHash;
+    existingUser.verificationTokenExpiresAt = verificationTokenExpiresAt;
+    await existingUser.save();
+  } else {
+    await UserModel.create({ email, passwordHash, verificationTokenHash, verificationTokenExpiresAt });
+  }
 
+  await sendVerificationEmail(email, link);
+  res.status(201).json({ success: true, message: CHECK_EMAIL_MESSAGE });
+};
+
+export const verifyEmail = async (req: Request, res: Response) => {
+  const token = req.body?.token;
+  if (typeof token !== "string" || !token) throw badRequest("Invalid or expired link");
+
+  const user = await UserModel.findOne({
+    verificationTokenHash: hashToken(token),
+    verificationTokenExpiresAt: { $gt: new Date() },
+  });
+  if (!user) throw badRequest("Invalid or expired link");
+
+  user.emailVerified = true;
+  user.verificationTokenHash = undefined;
+  user.verificationTokenExpiresAt = undefined;
+  await user.save();
+
+  res.status(200).json({ success: true, message: "Email confirmed" });
+};
+
+export const resendVerification = async (req: Request, res: Response) => {
+  const email = normalizeEmail(req.body?.email);
+  const user = email ? await UserModel.findOne({ email }) : null;
+
+  if (user && !user.emailVerified) {
+    const { link, verificationTokenHash, verificationTokenExpiresAt } = createVerificationToken();
+    user.verificationTokenHash = verificationTokenHash;
+    user.verificationTokenExpiresAt = verificationTokenExpiresAt;
     await user.save();
-
-    return res.status(200).json({ message: "Email confirmed" });
-  } catch (error) {
-    console.error("Verify email error:", error);
-    return res.status(500).json({ message: "Error confirming email" });
+    await sendVerificationEmail(email, link);
   }
+
+  res.status(200).json({ success: true, message: CHECK_EMAIL_MESSAGE });
 };
 
-export const resendVerification = async (
-  req: Request,
-  res: Response,
-): Promise<Response> => {
-  try {
-    const email = normalizeEmail(req.body?.email);
-    const user = await UserModel.findOne({ email });
+export const loginUser = async (req: Request, res: Response) => {
+  const email = normalizeEmail(req.body?.email);
+  const password = req.body?.password;
 
-    if (user && !user.emailVerified) {
-      const { link, verificationTokenHash, verificationTokenExpiresAt } =
-        createVerificationToken();
-
-      user.verificationTokenHash = verificationTokenHash;
-      user.verificationTokenExpiresAt = verificationTokenExpiresAt;
-
-      await user.save();
-
-      await sendVerificationEmail(email, link);
-    }
-
-    return res.status(200).json({ message: CHECK_EMAIL_MESSAGE });
-  } catch (error) {
-    console.error("Resend verification error:", error);
-    return res.status(500).json({ message: "Error sending email" });
+  if (!email || typeof password !== "string" || !password || password.length > MAX_PASSWORD_LENGTH) {
+    throw badRequest("Email and password are required");
   }
-};
 
-export const loginUser = async (
-  req: Request,
-  res: Response,
-): Promise<Response> => {
-  try {
-    const email = normalizeEmail(req.body?.email);
-    const password = req.body?.password;
+  const user = await UserModel.findOne({ email });
 
-    if (!email || typeof password !== "string" || !password) {
-      return res
-        .status(400)
-        .json({ message: "Email and password are required" });
-    }
+  if (!user || !user.passwordHash) {
+    await argon2.verify(await getDummyHash(), password);
+    throw new HttpError(401, WRONG_LOGIN_MESSAGE);
+  }
 
-    const user = await UserModel.findOne({ email });
+  if (!(await argon2.verify(user.passwordHash, password))) {
+    throw new HttpError(401, WRONG_LOGIN_MESSAGE);
+  }
 
-    if (!user || !user.passwordHash) {
-      return res.status(401).json({ message: "Invalid email or password" });
-    }
-
-    const isPasswordValid = await argon2.verify(user.passwordHash, password);
-
-    if (!isPasswordValid) {
-      return res.status(401).json({ message: "Invalid email or password" });
-    }
-
-    if (!user.emailVerified) {
-      return res.status(403).json({
-        message: "Please confirm your email before signing in",
-        code: "EMAIL_NOT_VERIFIED",
-      });
-    }
-
-    const token = jwt.sign({ userId: user._id }, JWT_SECRET, {
-      expiresIn: "7d",
+  if (!user.emailVerified) {
+    res.status(403).json({
+      success: false,
+      message: "Please confirm your email before signing in",
+      code: "EMAIL_NOT_VERIFIED",
     });
-
-    res.cookie("token", token, { ...cookieOptions, maxAge: SESSION_LIFETIME });
-
-    return res.status(200).json({ user: { id: user._id, email: user.email } });
-  } catch (error) {
-    console.error("Login error:", error);
-    return res.status(500).json({ message: "Error logging in" });
+    return;
   }
+
+  startSession(res, user._id.toString());
+  res.status(200).json({ success: true, user: { id: user._id, email: user.email } });
 };
 
-export const logoutUser = (_req: Request, res: Response): Response => {
-  res.clearCookie("token", cookieOptions);
-
-  return res.status(200).json({ message: "Signed out" });
+export const logoutUser = (_req: Request, res: Response) => {
+  endSession(res);
+  res.status(200).json({ success: true, message: "Signed out" });
 };
 
-export const getCurrentUser = async (
-  req: Request,
-  res: Response,
-): Promise<Response> => {
-  try {
-    const token = req.cookies?.token;
-
-    if (typeof token !== "string" || !token) {
-      return res.status(401).json({ message: "Not signed in" });
-    }
-
-    const { userId } = jwt.verify(token, JWT_SECRET) as { userId: string };
-    const user = await UserModel.findById(userId);
-
-    if (!user) {
-      return res.status(401).json({ message: "Not signed in" });
-    }
-
-    return res.status(200).json({ user: { id: user._id, email: user.email } });
-  } catch (error) {
-    return res.status(401).json({ message: "Not signed in" });
+export const getCurrentUser = async (req: Request, res: Response) => {
+  const user = await UserModel.findById(req.userId);
+  if (!user) {
+    endSession(res);
+    throw new HttpError(401, "Not signed in");
   }
+
+  res.status(200).json({ success: true, user: { id: user._id, email: user.email } });
+};
+
+export const deleteAccount = async (req: Request, res: Response) => {
+  const userId = req.userId;
+
+  await ReviewModel.deleteMany({ userId });
+  await ResumeModel.deleteMany({ userId });
+  await UserModel.deleteOne({ _id: userId });
+
+  endSession(res);
+  res.status(200).json({ success: true, message: "Your account and all your resumes were deleted." });
 };

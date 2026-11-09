@@ -1,0 +1,86 @@
+import argon2 from "argon2";
+import JSZip from "jszip";
+import request from "supertest";
+import { app } from "../app";
+import { UserModel } from "../models/auth.model";
+
+export const PASSWORD = "correct-horse-battery";
+
+export const signedInAgent = async (email: string) => {
+  await UserModel.create({ email, passwordHash: await argon2.hash(PASSWORD), emailVerified: true });
+
+  const agent = request.agent(app);
+  const res = await agent.post("/api/auth/login").send({ email, password: PASSWORD });
+  if (res.status !== 200) throw new Error(`Test login failed with ${res.status}`);
+  return agent;
+};
+
+const CONTENT_TYPES = `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
+const RELS = `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+
+export const makeDocx = async (lines: string[]) => {
+  let paragraphs = "";
+  for (const line of lines) {
+    paragraphs += `<w:p><w:r><w:t xml:space="preserve">${line}</w:t></w:r></w:p>`;
+  }
+
+  const zip = new JSZip();
+  zip.file("[Content_Types].xml", CONTENT_TYPES);
+  zip.file("_rels/.rels", RELS);
+  zip.file(
+    "word/document.xml",
+    `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraphs}</w:body></w:document>`,
+  );
+  return zip.generateAsync({ type: "nodebuffer" });
+};
+
+export const RESUME_LINES = [
+  "Daniel Wong",
+  "daniel.wong@gmail.com | +60 12-345 6789 | github.com/danielwong | Kuala Lumpur",
+  "EXPERIENCE",
+  "Software Engineer, Acme | 2021 - 2023",
+  "Built a dashboard used by 2,000 people",
+  "Worked on the login page",
+];
+
+const category = (score: number) => ({ score, comment: "Fine." });
+
+export const fakeReviewReply = () => ({
+  resume: {
+    name: "[NAME_1]",
+    contact: ["[EMAIL_1]", "[PHONE_1]", "[LINK_1 github.com]", "Kuala Lumpur"],
+    sections: [
+      {
+        heading: "EXPERIENCE",
+        entries: [
+          {
+            title: "Software Engineer",
+            subtitle: "Acme",
+            dates: "2021 - 2023",
+            bullets: [
+              { id: "b1", text: "Built a dashboard used by 2,000 people" },
+              { id: "b2", text: "Worked on the login page" },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  categories: {
+    impact: category(70),
+    relevance: category(70),
+    actionVerbs: category(60),
+    structure: category(80),
+    brevity: category(80),
+    language: category(80),
+    contact: category(90),
+  },
+  fixes: [
+    {
+      title: "Start with a strong verb",
+      hint: "This bullet opens with a weak phrase.",
+      bulletId: "b2",
+      suggestion: "Rebuilt the login page, cutting sign-in errors by [X]%",
+    },
+  ],
+});

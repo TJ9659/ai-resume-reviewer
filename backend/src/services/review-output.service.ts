@@ -1,6 +1,7 @@
 import { CATEGORY_KEYS, CATEGORY_WEIGHTS, CategoryKey } from "../constants/categories";
 import { ICategoryFeedback, IFix } from "../models/review.model";
 import { IBullet, IEntry, IResumeContent, ISection } from "../models/resume.model";
+import { CONTENT_LIMITS } from "./resume-content.service";
 
 type AiObject = Record<string, unknown>;
 
@@ -8,6 +9,11 @@ const MAX_SAMPLE_FIXES = 5;
 const MAX_REVIEW_FIXES = 8;
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+const limited = (value: unknown, maxLength: number) => text(value).slice(0, maxLength).trim();
+
+const MAX_TITLE_LENGTH = 120;
+const MAX_NOTE_LENGTH = 400;
 
 const objects = (value: unknown): AiObject[] =>
   Array.isArray(value)
@@ -31,7 +37,7 @@ export const cleanCategoryFeedback = (value: unknown) => {
       const item = (typeof categories[key] === "object" && categories[key] !== null
         ? categories[key]
         : {}) as AiObject;
-      return [key, { score: clampScore(item.score), comment: text(item.comment) }];
+      return [key, { score: clampScore(item.score), comment: limited(item.comment, MAX_NOTE_LENGTH) }];
     }),
   ) as Record<CategoryKey, ICategoryFeedback>;
 };
@@ -55,7 +61,7 @@ export const scoreLabel = (score: number) => {
 
 export const cleanSampleFixes = (value: unknown) =>
   objects(value)
-    .map((fix) => ({ title: text(fix.title), hint: text(fix.hint) }))
+    .map((fix) => ({ title: limited(fix.title, MAX_TITLE_LENGTH), hint: limited(fix.hint, MAX_NOTE_LENGTH) }))
     .filter((fix) => fix.title && fix.hint)
     .slice(0, MAX_SAMPLE_FIXES);
 
@@ -65,16 +71,19 @@ export const cleanResume = (value: unknown) => {
   let bulletCount = 0;
 
   const sections: ISection[] = objects(resume.sections)
+    .slice(0, CONTENT_LIMITS.sections)
     .map((section, sectionIndex) => {
       const sectionId = `s${sectionIndex + 1}`;
 
       const entries: IEntry[] = objects(section.entries)
+        .slice(0, CONTENT_LIMITS.entriesPerSection)
         .map((entry, entryIndex) => {
           const bullets: IBullet[] = objects(entry.bullets)
+            .slice(0, CONTENT_LIMITS.bulletsPerEntry)
             .filter((bullet) => text(bullet.text))
             .map((bullet) => {
               bulletCount += 1;
-              const cleaned = { id: `b${bulletCount}`, text: text(bullet.text) };
+              const cleaned = { id: `b${bulletCount}`, text: limited(bullet.text, CONTENT_LIMITS.bulletLength) };
               const aiId = text(bullet.id);
               if (aiId && !bulletIds.has(aiId)) bulletIds.set(aiId, cleaned);
               return cleaned;
@@ -82,22 +91,24 @@ export const cleanResume = (value: unknown) => {
 
           return {
             id: `${sectionId}e${entryIndex + 1}`,
-            title: text(entry.title) || undefined,
-            subtitle: text(entry.subtitle) || undefined,
-            location: text(entry.location) || undefined,
-            dates: text(entry.dates) || undefined,
+            title: limited(entry.title, CONTENT_LIMITS.fieldLength) || undefined,
+            subtitle: limited(entry.subtitle, CONTENT_LIMITS.fieldLength) || undefined,
+            location: limited(entry.location, CONTENT_LIMITS.fieldLength) || undefined,
+            dates: limited(entry.dates, CONTENT_LIMITS.fieldLength) || undefined,
             bullets,
           };
         })
         .filter((entry) => entry.title || entry.subtitle || entry.bullets.length);
 
-      return { id: sectionId, heading: text(section.heading), entries };
+      return { id: sectionId, heading: limited(section.heading, CONTENT_LIMITS.headingLength), entries };
     })
     .filter((section) => section.heading);
 
   const cleaned: IResumeContent = {
-    name: text(resume.name),
-    contact: (Array.isArray(resume.contact) ? resume.contact : []).map(text).filter(Boolean),
+    name: limited(resume.name, CONTENT_LIMITS.nameLength),
+    contact: (Array.isArray(resume.contact) ? resume.contact : []).map((item) => limited(item, CONTENT_LIMITS.contactLength))
+      .filter(Boolean)
+      .slice(0, CONTENT_LIMITS.contactItems),
     sections,
   };
 
@@ -149,12 +160,12 @@ export const cleanReviewFixes =(value: unknown, bulletIds: Map<string, IBullet>)
   const fixes: IFix[] = [];
 
   for (const fix of objects(value)) {
-    const title = text(fix.title);
-    const hint = text(fix.hint);
+    const title = limited(fix.title, MAX_TITLE_LENGTH);
+    const hint = limited(fix.hint, MAX_NOTE_LENGTH);
     if (!title || !hint) continue;
 
     const bullet = bulletIds.get(text(fix.bulletId));
-    const suggestion = text(fix.suggestion);
+    const suggestion = limited(fix.suggestion, CONTENT_LIMITS.bulletLength);
 
     if (bullet && suggestion && suggestion !== bullet.text) {
       if (usedBullets.has(bullet.id)) continue;
