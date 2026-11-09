@@ -1,11 +1,14 @@
 import { Component, effect, ElementRef, input, model, output, viewChild } from '@angular/core';
 
+let nextDialogId = 0;
+
 @Component({
   selector: 'app-confirm-dialog',
   templateUrl: './confirm-dialog.html',
   styleUrl: './confirm-dialog.css',
 })
 export class ConfirmDialog {
+  readonly uid = ++nextDialogId;
   readonly open = model(false);
   readonly title = input.required<string>();
   readonly message = input('');

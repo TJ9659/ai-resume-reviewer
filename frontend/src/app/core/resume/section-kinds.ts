@@ -88,12 +88,15 @@ export const SECTION_KINDS: Record<SectionKind, SectionKindConfig> = {
   },
 };
 
+export const SUMMARY_HEADING = /summary|profile|objective|about/i;
+export const SKILLS_HEADING = /skill|technolog|tools|languages|interests/i;
+
 const KIND_PATTERNS: [RegExp, SectionKind][] = [
-  [/summary|profile|objective|about/i, 'summary'],
+  [SUMMARY_HEADING, 'summary'],
   [/education|academic|qualification/i, 'education'],
   [/experience|employment|work|internship|career/i, 'experience'],
   [/project/i, 'projects'],
-  [/skill|technolog|tools/i, 'skills'],
+  [SKILLS_HEADING, 'skills'],
 ];
 
 export const sectionKind = (heading: string): SectionKind => {

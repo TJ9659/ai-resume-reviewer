@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LucideTrash } from '@lucide/angular';
 import { forkJoin } from 'rxjs';
 import {
@@ -11,7 +11,7 @@ import {
   ResumeSummary,
   resumeStatus,
 } from '../../core/services/resume';
-import { getErrorMessage } from '../../core/services/auth';
+import { AuthService, getErrorMessage } from '../../core/services/auth';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { DashboardTabs } from '../../shared/components/dashboard-tabs/dashboard-tabs';
 import { ResumePreviewDialog } from '../../shared/components/resume-preview-dialog/resume-preview-dialog';
@@ -30,6 +30,8 @@ const STATUS_CLASSES: Record<ResumeStatus, string> = {
 })
 export class Dashboard implements OnInit {
   private readonly resumeService = inject(ResumeService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly resumes = signal<ResumeSummary[]>([]);
   readonly stats = signal<ResumeStats | null>(null);
@@ -42,6 +44,10 @@ export class Dashboard implements OnInit {
 
   readonly previewId = signal<string | null>(null);
   readonly previewOpen = signal(false);
+
+  readonly deleteAccountOpen = signal(false);
+  readonly deletingAccount = signal(false);
+  readonly accountError = signal('');
 
   readonly status = resumeStatus;
   readonly statusClass = (resume: ResumeSummary) => STATUS_CLASSES[resumeStatus(resume)];
@@ -79,6 +85,19 @@ export class Dashboard implements OnInit {
     this.deleteError.set('');
     this.pendingDelete.set(resume);
     this.confirmOpen.set(true);
+  }
+
+  deleteAccountConfirmed() {
+    this.deletingAccount.set(true);
+    this.accountError.set('');
+
+    this.auth.deleteAccount().subscribe({
+      next: () => this.router.navigate(['/']),
+      error: (error: HttpErrorResponse) => {
+        this.deletingAccount.set(false);
+        this.accountError.set(`We couldn’t delete your account. ${getErrorMessage(error)}`);
+      },
+    });
   }
 
   deleteConfirmed() {

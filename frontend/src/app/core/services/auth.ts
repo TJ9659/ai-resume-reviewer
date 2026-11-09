@@ -68,4 +68,14 @@ export class AuthService {
 
     this.http.post(`${this.authUrl}/logout`, {}).subscribe({ next: signOut, error: signOut });
   }
+
+  clearUser() {
+    this.currentUser.set(null);
+  }
+
+  deleteAccount(): Observable<MessageResponse> {
+    return this.http.delete<MessageResponse>(`${this.authUrl}/me`).pipe(
+      tap(() => this.currentUser.set(null)),
+    );
+  }
 }

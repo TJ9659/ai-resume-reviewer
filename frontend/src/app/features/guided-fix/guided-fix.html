@@ -276,9 +276,24 @@
               [templateId]="resumeDetail.templateId"
               [highlightBulletId]="current()?.bulletId"
             />
+          } @else if (resumeError()) {
+            <div
+              class="flex h-[70vh] min-h-96 flex-col items-center justify-center gap-3 rounded-2xl bg-gray-100 p-6 text-center text-sm"
+              role="alert"
+            >
+              <p class="text-red-600">We couldn’t load your resume.</p>
+              <button
+                type="button"
+                (click)="retryResume()"
+                class="min-h-11 cursor-pointer rounded-full border border-gray-300 px-5 font-medium text-black hover:bg-gray-200"
+              >
+                Try again
+              </button>
+            </div>
           } @else {
             <div
               class="flex h-[70vh] min-h-96 items-center justify-center rounded-2xl bg-gray-100 text-sm text-gray-500"
+              role="status"
             >
               Loading your resume...
             </div>

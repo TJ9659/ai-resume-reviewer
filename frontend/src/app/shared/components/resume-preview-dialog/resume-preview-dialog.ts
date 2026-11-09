@@ -1,4 +1,4 @@
-import { Component, effect, ElementRef, inject, input, model, signal, viewChild } from '@angular/core';
+import { Component, effect, ElementRef, inject, input, model, signal, untracked, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LucideDownload, LucideX } from '@lucide/angular';
 import { PdfService } from '../../../core/pdf/pdf.service';
@@ -39,7 +39,8 @@ export class ResumePreviewDialog {
 
     effect(() => {
       const id = this.resumeId();
-      if (this.open() && id && this.resume()?._id !== id) this.load(id);
+      const loadedId = untracked(() => this.resume()?._id);
+      if (this.open() && id && loadedId !== id) this.load(id);
     });
   }
 

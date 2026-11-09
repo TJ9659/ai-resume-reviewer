@@ -33,6 +33,8 @@ export class GuidedFix implements OnInit {
   readonly saving = signal(false);
   readonly actionError = signal('');
   readonly reReviewing = signal(false);
+  readonly resumeError = signal(false);
+  private latestResumeRequest = 0;
 
   readonly fixes = computed(() => this.review()?.fixes ?? []);
   readonly current = computed<ReviewFix | undefined>(() => this.fixes()[this.index()]);
@@ -102,10 +104,22 @@ export class GuidedFix implements OnInit {
   }
 
   private loadResume(resumeId: string) {
+    const request = ++this.latestResumeRequest;
+    this.resumeError.set(false);
+
     this.resumeService.getResume(resumeId).subscribe({
-      next: (resume) => this.resume.set(resume),
-      error: () => this.resume.set(null),
+      next: (resume) => {
+        if (request === this.latestResumeRequest) this.resume.set(resume);
+      },
+      error: () => {
+        if (request === this.latestResumeRequest) this.resumeError.set(true);
+      },
     });
+  }
+
+  retryResume() {
+    const review = this.review();
+    if (review) this.loadResume(review.resumeId._id);
   }
 
   goTo(index: number) {

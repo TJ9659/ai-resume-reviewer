@@ -162,8 +162,35 @@
         </ul>
       }
     </section>
+
+    <section aria-labelledby="account" class="flex flex-col gap-3 border-t border-gray-200 pt-8">
+      <h2 id="account" class="text-xl font-medium tracking-tight text-black">Your account</h2>
+      <p class="max-w-2xl text-gray-600">
+        Deleting your account removes your email, every resume and every review straight away. This can’t be undone.
+      </p>
+      @if (accountError()) {
+        <p role="alert" class="text-sm text-red-600">{{ accountError() }}</p>
+      }
+      <button
+        type="button"
+        (click)="deleteAccountOpen.set(true)"
+        [disabled]="deletingAccount()"
+        class="inline-flex min-h-11 cursor-pointer items-center self-start rounded-full border border-red-300 px-5 font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {{ deletingAccount() ? 'Deleting...' : 'Delete my account' }}
+      </button>
+    </section>
   }
 </div>
+
+<app-confirm-dialog
+  [(open)]="deleteAccountOpen"
+  title="Delete your account?"
+  message="Your email, all your resumes and all their reviews will be deleted. This can’t be undone."
+  confirmLabel="Delete my account"
+  [danger]="true"
+  (confirmed)="deleteAccountConfirmed()"
+/>
 
 <app-confirm-dialog
   [(open)]="confirmOpen"

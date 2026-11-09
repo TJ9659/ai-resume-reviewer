@@ -1,5 +1,6 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { ResumeContent, ResumeEntry, ResumeSection } from '../services/resume';
+import { SKILLS_HEADING, SUMMARY_HEADING } from '../resume/section-kinds';
 
 export interface TemplateOptions {
   highlightBulletId?: string;
@@ -33,8 +34,6 @@ const MARGIN_X = 40;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2;
 const HIGHLIGHT = '#fde68a';
 
-const SKILLS_HEADING = /skill|technolog|tools|languages|interests/i;
-const SUMMARY_HEADING = /summary|profile|objective|about/i;
 
 const leftAndRight = (left: Content, right: string | undefined, fontSize?: number): Content => {
   if (!right) {
