@@ -1,10 +1,11 @@
 import { Component, input, output } from '@angular/core';
 import { LucideArrowDown, LucideArrowUp, LucidePlus, LucideTrash, LucideX } from '@lucide/angular';
+import { linkLabel } from '../../../core/resume/link-label';
 import { newId } from '../../../core/resume/new-id';
 import { sectionConfig } from '../../../core/resume/section-kinds';
 import { ResumeEntry, ResumeSection } from '../../../core/services/resume';
 
-type EntryField = 'title' | 'subtitle' | 'location' | 'dates';
+type EntryField = 'title' | 'subtitle' | 'location' | 'dates' | 'link' | 'linkLabel';
 
 const MAX_ENTRIES = 30;
 const MAX_BULLETS = 20;
@@ -29,6 +30,10 @@ export class SectionForm {
     if (entry.title) return entry.title;
     if (entry.subtitle) return entry.subtitle;
     return `Item ${index + 1}`;
+  }
+
+  linkLabelFor(entry: ResumeEntry) {
+    return linkLabel(entry.link);
   }
 
   canAddEntry() {

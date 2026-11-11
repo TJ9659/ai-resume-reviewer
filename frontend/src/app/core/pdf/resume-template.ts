@@ -1,6 +1,8 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { ResumeContent, ResumeEntry, ResumeSection } from '../services/resume';
 import { SKILLS_HEADING, SUMMARY_HEADING } from '../resume/section-kinds';
+import { WEBSITE } from '../resume/personal-details';
+import { linkLabel } from '../resume/link-label';
 
 export interface TemplateOptions {
   highlightBulletId?: string;
@@ -33,16 +35,56 @@ const PAGE_WIDTH = 595.28;
 const MARGIN_X = 40;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2;
 const HIGHLIGHT = '#fde68a';
+const EMAIL_ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LINK_SEPARATOR = '  |  ';
 
+interface LineStyle {
+  bold?: boolean;
+  italics?: boolean;
+}
 
-const leftAndRight = (left: Content, right: string | undefined, fontSize?: number): Content => {
+const BOLD: LineStyle = { bold: true };
+const ITALIC: LineStyle = { italics: true };
+
+const toUrl = (text: string) => (/^https?:\/\//i.test(text) ? text : `https://${text}`);
+
+const linkPiece = (text: string): Content => ({ text, link: toUrl(text) });
+
+const entryLink = (entry: ResumeEntry, style: LineStyle = {}): Content => ({
+  text: linkLabel(entry.link, entry.linkLabel),
+  link: toUrl(entry.link ?? ''),
+  decoration: 'underline',
+  ...style,
+});
+
+const contactPiece = (item: string): Content => {
+  if (EMAIL_ADDRESS.test(item)) return { text: item, link: `mailto:${item}` };
+  if (WEBSITE.test(item)) return linkPiece(item);
+  return { text: item };
+};
+
+const contactLine = (contact: string[], separator: string): Content[] => {
+  const pieces: Content[] = [];
+  contact.forEach((item, index) => {
+    if (index > 0) pieces.push({ text: separator });
+    pieces.push(contactPiece(item));
+  });
+  return pieces;
+};
+
+const leftAndRight = (
+  left: Content,
+  right: string | undefined,
+  fontSize?: number,
+  rightStyle: LineStyle = {},
+): Content => {
   if (!right) {
     return { text: left, fontSize };
   }
   return {
     columns: [
       { width: '*', text: left },
-      { width: 'auto', text: right, alignment: 'right' },
+      { width: 'auto', text: right, alignment: 'right', ...rightStyle },
     ],
     fontSize,
   };
@@ -58,15 +100,21 @@ const entryHeader = (entry: ResumeEntry, theme: TemplateTheme): Content[] => {
   const small = theme.bodySize - 0.5;
 
   if (entry.subtitle && entry.location) {
-    const role = { text: entry.title ?? '', italics: theme.organisationFirst, bold: !theme.organisationFirst };
-    const organisation = { text: entry.subtitle, italics: !theme.organisationFirst, bold: theme.organisationFirst };
+    const roleStyle = theme.organisationFirst ? ITALIC : BOLD;
+    const organisationStyle = theme.organisationFirst ? BOLD : ITALIC;
+
+    const role: Content[] = [{ text: entry.title ?? '', ...roleStyle }];
+    if (entry.link) {
+      role.push({ text: LINK_SEPARATOR, ...roleStyle }, entryLink(entry, roleStyle));
+    }
+    const organisation: Content = { text: entry.subtitle, ...organisationStyle };
 
     if (theme.organisationFirst) {
-      rows.push(leftAndRight(organisation, entry.location));
-      rows.push(leftAndRight(role, entry.dates, small));
+      rows.push(leftAndRight(organisation, entry.location, undefined, BOLD));
+      rows.push(leftAndRight({ text: role }, entry.dates, small, ITALIC));
     } else {
-      rows.push(leftAndRight(role, entry.dates));
-      rows.push(leftAndRight(organisation, entry.location, small));
+      rows.push(leftAndRight({ text: role }, entry.dates, undefined, BOLD));
+      rows.push(leftAndRight(organisation, entry.location, small, ITALIC));
     }
     return rows;
   }
@@ -81,9 +129,15 @@ const entryHeader = (entry: ResumeEntry, theme: TemplateTheme): Content[] => {
   if (entry.subtitle) {
     firstLine.push({ text: entry.subtitle, italics: true });
   }
+  if (entry.link && firstLine.length) {
+    firstLine.push({ text: LINK_SEPARATOR });
+  }
+  if (entry.link) {
+    firstLine.push(entryLink(entry));
+  }
 
   if (firstLine.length || entry.dates) {
-    rows.push(leftAndRight({ text: firstLine }, entry.dates));
+    rows.push(leftAndRight({ text: firstLine }, entry.dates, undefined, BOLD));
   }
   return rows;
 };
@@ -170,7 +224,7 @@ export const buildResume = (
   info: { title: content.name ? `${content.name} – Resume` : 'Resume' },
   content: [
     { text: content.name || 'Your name', style: 'name' },
-    { text: content.contact.join(theme.contactSeparator), style: 'contact' },
+    { text: contactLine(content.contact, theme.contactSeparator), style: 'contact' },
     ...content.sections.map((item) => section(item, theme, options)),
   ],
   defaultStyle: { font: theme.font, fontSize: theme.bodySize, lineHeight: theme.lineHeight },

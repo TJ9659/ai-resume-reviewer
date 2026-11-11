@@ -20,7 +20,7 @@ const allText = (content: ResumeContent) => {
   for (const section of content.sections) {
     parts.push(section.heading);
     for (const entry of section.entries) {
-      parts.push(entry.title ?? '', entry.subtitle ?? '', entry.location ?? '', entry.dates ?? '');
+      parts.push(entry.title ?? '', entry.subtitle ?? '', entry.location ?? '', entry.dates ?? '', entry.link ?? '', entry.linkLabel ?? '');
       for (const bullet of entry.bullets) {
         parts.push(bullet.text);
       }
@@ -51,6 +51,8 @@ export const printableContent = (content: ResumeContent): ResumeContent => ({
       subtitle: printableOptional(entry.subtitle),
       location: printableOptional(entry.location),
       dates: printableOptional(entry.dates),
+      link: printableOptional(entry.link),
+      linkLabel: printableOptional(entry.linkLabel),
       bullets: entry.bullets
         .map((bullet) => ({ ...bullet, text: printable(bullet.text) }))
         .filter((bullet) => bullet.text),

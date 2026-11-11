@@ -14,7 +14,7 @@ export interface PersonalDetails {
 const EMAIL = /@/;
 const PHONE = /^\+?[\d\s\-().]{7,}$/;
 const LINKEDIN = /linkedin\./i;
-const WEBSITE = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i;
+export const WEBSITE = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i;
 
 export const readPersonalDetails = (content: ResumeContent): PersonalDetails => {
   const details: PersonalDetails = {

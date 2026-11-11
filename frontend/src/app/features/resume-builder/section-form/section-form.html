@@ -36,7 +36,7 @@
         </div>
       </div>
 
-      @if (kind.title || kind.subtitle || kind.location || kind.dates) {
+      @if (kind.title || kind.subtitle || kind.location || kind.dates || kind.link) {
         <div class="grid gap-4 sm:grid-cols-2">
           @if (kind.title; as field) {
             <label class="flex flex-col gap-2">
@@ -85,6 +85,32 @@
                 [value]="entry.dates ?? ''"
                 (input)="setField(entry, 'dates', $event)"
                 placeholder="Aug 2023 – Present"
+                maxlength="200"
+                class="min-h-12 rounded-xl border border-gray-300 px-4 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
+              />
+            </label>
+          }
+          @if (kind.link; as field) {
+            <label class="flex flex-col gap-2">
+              <span class="text-sm font-medium text-black">Link text</span>
+              <input
+                type="text"
+                [value]="entry.linkLabel ?? ''"
+                (input)="setField(entry, 'linkLabel', $event)"
+                [placeholder]="linkLabelFor(entry)"
+                maxlength="40"
+                class="min-h-12 rounded-xl border border-gray-300 px-4 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
+              />
+            </label>
+            <label class="flex flex-col gap-2">
+              <span class="text-sm font-medium text-black">{{ field.label }}</span>
+              <input
+                type="url"
+                inputmode="url"
+                autocomplete="url"
+                [value]="entry.link ?? ''"
+                (input)="setField(entry, 'link', $event)"
+                [placeholder]="field.placeholder"
                 maxlength="200"
                 class="min-h-12 rounded-xl border border-gray-300 px-4 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
               />

@@ -33,6 +33,8 @@ export interface ResumeEntry {
   subtitle?: string;
   location?: string;
   dates?: string;
+  link?: string;
+  linkLabel?: string;
   bullets: ResumeBullet[];
 }
 

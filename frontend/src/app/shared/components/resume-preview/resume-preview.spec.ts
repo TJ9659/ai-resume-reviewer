@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ResumePreview } from './resume-preview';
+import { PdfService } from '../../../core/pdf/pdf.service';
+import { PdfRendererService } from '../../../core/pdf/pdf-renderer.service';
 
 describe('ResumePreview', () => {
   let component: ResumePreview;
@@ -9,6 +11,10 @@ describe('ResumePreview', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ResumePreview],
+      providers: [
+        { provide: PdfService, useValue: { getBlob: async () => new Blob() } },
+        { provide: PdfRendererService, useValue: { renderPages: async () => [] } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ResumePreview);

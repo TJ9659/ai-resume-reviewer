@@ -56,6 +56,7 @@ export const SAMPLE_CONTENT: ResumeContent = {
           title: 'Kopi Finder',
           subtitle: 'Angular, Express, MongoDB',
           dates: '2023',
+          link: 'github.com/alextan/kopi-finder',
           bullets: [
             { id: 'b6', text: 'Built a map of 500 local coffee shops with reviews and opening hours' },
             { id: 'b7', text: 'Reached 2,000 monthly users after sharing it on Reddit' },

@@ -14,6 +14,7 @@ export interface SectionKindConfig {
   subtitle: FieldConfig | null;
   location: boolean;
   dates: boolean;
+  link: FieldConfig | null;
   bulletMode: BulletMode;
   bulletLabel: string;
   bulletPlaceholder: string;
@@ -27,6 +28,7 @@ export const SECTION_KINDS: Record<SectionKind, SectionKindConfig> = {
     subtitle: null,
     location: false,
     dates: false,
+    link: null,
     bulletMode: 'paragraph',
     bulletLabel: 'Summary',
     bulletPlaceholder: 'Software engineer with 2 years of experience building payment systems...',
@@ -38,6 +40,7 @@ export const SECTION_KINDS: Record<SectionKind, SectionKindConfig> = {
     subtitle: { label: 'School', placeholder: 'Universiti Malaya' },
     location: true,
     dates: true,
+    link: null,
     bulletMode: 'list',
     bulletLabel: 'Details (optional)',
     bulletPlaceholder: 'CGPA 3.7, Dean’s List',
@@ -49,6 +52,7 @@ export const SECTION_KINDS: Record<SectionKind, SectionKindConfig> = {
     subtitle: { label: 'Company', placeholder: 'Grab' },
     location: true,
     dates: true,
+    link: null,
     bulletMode: 'list',
     bulletLabel: 'What you did',
     bulletPlaceholder: 'Built a retry service that cut failed checkouts by 18%',
@@ -60,6 +64,7 @@ export const SECTION_KINDS: Record<SectionKind, SectionKindConfig> = {
     subtitle: { label: 'Tech stack', placeholder: 'Angular, Express, MongoDB' },
     location: false,
     dates: true,
+    link: { label: 'Link (optional)', placeholder: 'github.com/alextan/kopi-finder' },
     bulletMode: 'list',
     bulletLabel: 'What you did',
     bulletPlaceholder: 'Built a map of 500 coffee shops with reviews and opening hours',
@@ -71,6 +76,7 @@ export const SECTION_KINDS: Record<SectionKind, SectionKindConfig> = {
     subtitle: null,
     location: false,
     dates: false,
+    link: null,
     bulletMode: 'single',
     bulletLabel: 'Skills',
     bulletPlaceholder: 'TypeScript, Go, Python, SQL',
@@ -82,6 +88,7 @@ export const SECTION_KINDS: Record<SectionKind, SectionKindConfig> = {
     subtitle: { label: 'Organisation', placeholder: 'Amazon Web Services' },
     location: true,
     dates: true,
+    link: { label: 'Link (optional)', placeholder: 'Credential or project URL' },
     bulletMode: 'list',
     bulletLabel: 'Details',
     bulletPlaceholder: 'What it is and why it matters',
