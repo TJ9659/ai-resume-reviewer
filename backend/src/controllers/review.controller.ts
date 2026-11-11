@@ -43,6 +43,7 @@ import { ACCURATE_GEMINI_MODELS } from "../constants/gemini";
 
 const RESUME_NOT_FOUND = "Resume not found";
 const REVIEW_NOT_FOUND = "Review not found";
+const SAMPLE_LEVEL: ExperienceLevel = "mid";
 
 const titleFromFileName = (fileName: string) =>
   fileName.replace(/\.(pdf|docx)$/i, "").trim().slice(0, 100) || "Untitled resume";
@@ -107,7 +108,18 @@ export const analyzeSampleResume = async (req: Request, res: Response) => {
     hidden.restore,
   );
 
+  const parsed = cleanResume(aiOutput.resume);
+  const unmatched = findUnmatchedBullets(parsed.resume, resumeText);
+  const { content } = removeBullets(parsed.resume, parsed.bulletIds, unmatched);
+
   const categories = cleanCategories(aiOutput.categories);
+  if (content.sections.length) {
+    const caps = ruleCaps(content, SAMPLE_LEVEL);
+    for (const key of CATEGORY_KEYS) {
+      const cap = caps[key];
+      if (cap && cap.score < categories[key]) categories[key] = cap.score;
+    }
+  }
   const score = weightedScore(categories);
   const fixes = cleanSampleFixes(aiOutput.fixes);
 

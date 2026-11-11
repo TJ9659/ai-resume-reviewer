@@ -95,6 +95,7 @@ export const cleanResume = (value: unknown) => {
             subtitle: limited(entry.subtitle, CONTENT_LIMITS.fieldLength) || undefined,
             location: limited(entry.location, CONTENT_LIMITS.fieldLength) || undefined,
             dates: limited(entry.dates, CONTENT_LIMITS.fieldLength) || undefined,
+            link: limited(entry.link, CONTENT_LIMITS.fieldLength) || undefined,
             bullets,
           };
         })

@@ -32,26 +32,6 @@ const stringList: ResponseSchema = {
   items: { type: SchemaType.STRING },
 };
 
-export const sampleSchema: ResponseSchema = {
-  type: SchemaType.OBJECT,
-  properties: {
-    problems: stringList,
-    categories: categoriesSchema,
-    fixes: {
-      type: SchemaType.ARRAY,
-      items: {
-        type: SchemaType.OBJECT,
-        properties: {
-          title: { type: SchemaType.STRING },
-          hint: { type: SchemaType.STRING },
-        },
-        required: ["title", "hint"],
-      },
-    },
-  },
-  required: ["problems", "categories", "fixes"],
-};
-
 const reviewOutputProperties: Record<string, ResponseSchema> = {
   problems: stringList,
   categories: categoryFeedbackSchema,
@@ -90,6 +70,7 @@ const resumeSchema: ResponseSchema = {
                 subtitle: { type: SchemaType.STRING },
                 location: { type: SchemaType.STRING },
                 dates: { type: SchemaType.STRING },
+                link: { type: SchemaType.STRING },
                 bullets: {
                   type: SchemaType.ARRAY,
                   items: {
@@ -111,6 +92,27 @@ const resumeSchema: ResponseSchema = {
     },
   },
   required: ["name", "contact", "sections"],
+};
+
+export const sampleSchema: ResponseSchema = {
+  type: SchemaType.OBJECT,
+  properties: {
+    resume: resumeSchema,
+    problems: stringList,
+    categories: categoriesSchema,
+    fixes: {
+      type: SchemaType.ARRAY,
+      items: {
+        type: SchemaType.OBJECT,
+        properties: {
+          title: { type: SchemaType.STRING },
+          hint: { type: SchemaType.STRING },
+        },
+        required: ["title", "hint"],
+      },
+    },
+  },
+  required: ["resume", "problems", "categories", "fixes"],
 };
 
 export const reviewSchema: ResponseSchema = {

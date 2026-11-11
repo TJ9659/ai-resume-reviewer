@@ -42,13 +42,16 @@ ${resumeText}
 export const buildSamplePrompt = (resumeText: string) => `
 ${INTRO}
 
-Step 1. List every problem you find in "problems". Check for all of these:
+Step 1. Copy the resume into "resume" exactly as written.
+${COPY_RULES}
+
+Step 2. List every problem you find in "problems". Check for all of these:
 ${PROBLEM_CHECKLIST}
 
-Step 2. Score each category from 0 to 100 using this scale:
+Step 3. Score each category from 0 to 100 using this scale:
 ${SCORING_GUIDE}
 
-Step 3. List up to 5 fixes, most important first, based on the problems that hurt the resume most. Each fix has a title of at most 6 words and a hint of at most 25 words that says what is wrong and what to add, using counts where useful (for example "Only 7 of 37 bullets have a metric. Add numbers (%, $, time saved, users) to more of them.").
+Step 4. List up to 5 fixes, most important first, based on the problems that hurt the resume most. Each fix has a title of at most 6 words and a hint of at most 25 words that says what is wrong and what to add, using counts where useful (for example "Only 7 of 37 bullets have a metric. Add numbers (%, $, time saved, users) to more of them.").
 Hints must not quote the resume, name specific bullets, or write any replacement text.
 
 ${resumeBlock(resumeText)}
@@ -96,6 +99,7 @@ const COPY_RULES = `- name: the candidate's name only, without words such as "CV
 - contact: each contact detail as its own item, such as email, phone, location and links.
 - sections: every section in its original order, with its original heading.
 - entries: one per job, degree, project or similar item, with title (role, degree or project name), subtitle (organisation or school, or a project's tech stack), location and dates. For a line like "Gitlytics | Python, Flask", the project name is the title and the tech stack is the subtitle. Leave out any of these that are not in the resume.
+- link: a URL written next to one entry, such as a project's GitHub repo or live demo. Leave it out if there is none, and never put the candidate's own profile links here; those belong in contact.
 - A summary or other paragraph is one entry with no title and the paragraph as one bullet. In a skills section, each "Group: items" line is its own entry: the group name is the title and the items after the colon are its single bullet (for example "Frameworks: React, Flask" becomes title "Frameworks" with the bullet "React, Flask"). Never put one group's items under another group.
 - bullets: every line under the entry. Give each bullet an id of "b1", "b2", "b3" and so on, counting through the whole resume.
 - Copy the text word for word. Do not fix spelling, grammar or wording, do not merge, split or reorder bullets, do not copy any line more than once, and do not leave anything out. Only remove bullet symbols and join lines that the file extraction broke.`;
@@ -128,7 +132,7 @@ export const formatResumeContent = (content: IResumeContent) => {
   for (const section of content.sections) {
     lines.push("", `SECTION: ${section.heading}`);
     for (const entry of section.entries) {
-      const details = [entry.title, entry.subtitle, entry.location, entry.dates].filter(Boolean);
+      const details = [entry.title, entry.subtitle, entry.location, entry.dates, entry.link].filter(Boolean);
       if (details.length) lines.push(`  ENTRY: ${details.join(" | ")}`);
       for (const bullet of entry.bullets) lines.push(`    [${bullet.id}] ${bullet.text}`);
     }

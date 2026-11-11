@@ -51,6 +51,26 @@ describe("cleanContent", () => {
     expect(content.sections[0].entries[0].title).toBeUndefined();
   });
 
+  it("keeps a project link and drops a blank one", () => {
+    const content = cleanContent({
+      sections: [
+        {
+          id: "s1",
+          heading: "Projects",
+          entries: [
+            entry([], { id: "s1e1", link: "  github.com/alex/kopi  ", linkLabel: " Source " }),
+            entry([], { id: "s1e2", link: "   ", linkLabel: "Orphan label" }),
+          ],
+        },
+      ],
+    });
+
+    expect(content.sections[0].entries[0].link).toBe("github.com/alex/kopi");
+    expect(content.sections[0].entries[0].linkLabel).toBe("Source");
+    expect(content.sections[0].entries[1].link).toBeUndefined();
+    expect(content.sections[0].entries[1].linkLabel).toBeUndefined();
+  });
+
   it("names a section with a blank heading", () => {
     const content = cleanContent({ sections: [{ id: "s1", heading: "", entries: [] }] });
     expect(content.sections[0].heading).toBe("Untitled section");

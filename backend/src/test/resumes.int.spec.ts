@@ -34,6 +34,22 @@ describe("resumes", () => {
     expect(read.body.data.content.sections[0].entries[0].bullets[0].text).toBe("Built a tool");
   });
 
+  it("saves a project link and doesn't count an identical save as a change", async () => {
+    const agent = await signedInAgent("a@test.com");
+    const created = await agent.post("/api/resumes").send({ title: "Links" });
+    const id = created.body.data._id;
+    const withLink = structuredClone(CONTENT);
+    withLink.sections[0].entries[0] = { ...withLink.sections[0].entries[0], dates: "2024", link: "github.com/li/tool", linkLabel: "Code" } as never;
+
+    await agent.patch(`/api/resumes/${id}`).send({ content: withLink });
+    const first = await ResumeModel.findById(id);
+    await agent.patch(`/api/resumes/${id}`).send({ content: withLink });
+    const second = await ResumeModel.findById(id);
+
+    expect(first?.content.sections[0].entries[0].link).toBe("github.com/li/tool");
+    expect(second?.contentUpdatedAt.getTime()).toBe(first?.contentUpdatedAt.getTime());
+  });
+
   it("hides one user's resume from another user", async () => {
     const owner = await signedInAgent("owner@test.com");
     const stranger = await signedInAgent("stranger@test.com");

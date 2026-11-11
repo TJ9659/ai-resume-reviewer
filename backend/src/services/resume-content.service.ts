@@ -10,6 +10,7 @@ export const CONTENT_LIMITS = {
   headingLength: 60,
   entriesPerSection: 30,
   fieldLength: 200,
+  linkLabelLength: 40,
   bulletsPerEntry: 20,
   bulletLength: 500,
 };
@@ -83,6 +84,8 @@ export const cleanContent = (value: unknown): IResumeContent => {
       const subtitle = readText(entry.subtitle, CONTENT_LIMITS.fieldLength, "A subtitle");
       const location = readText(entry.location, CONTENT_LIMITS.fieldLength, "A location");
       const dates = readText(entry.dates, CONTENT_LIMITS.fieldLength, "A date");
+      const link = readText(entry.link, CONTENT_LIMITS.fieldLength, "A link");
+      const linkLabel = readText(entry.linkLabel, CONTENT_LIMITS.linkLabelLength, "Link text");
 
       entries.push({
         id: keepId(entry.id, "e"),
@@ -90,6 +93,8 @@ export const cleanContent = (value: unknown): IResumeContent => {
         subtitle: subtitle || undefined,
         location: location || undefined,
         dates: dates || undefined,
+        link: link || undefined,
+        linkLabel: link && linkLabel ? linkLabel : undefined,
         bullets,
       });
     }

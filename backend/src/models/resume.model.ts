@@ -12,6 +12,8 @@ export interface IEntry {
   subtitle?: string;
   location?: string;
   dates?: string;
+  link?: string;
+  linkLabel?: string;
   bullets: IBullet[];
 }
 
@@ -60,6 +62,8 @@ const entrySchema = new Schema<IEntry>(
     subtitle: String,
     location: String,
     dates: String,
+    link: String,
+    linkLabel: String,
     bullets: { type: [bulletSchema], default: [] },
   },
   { _id: false },
