@@ -1,4 +1,4 @@
-import { EMAIL, PHONE, STREET_ADDRESS } from "../constants/contact-patterns";
+import { EMAIL, isPhoneNumber, PHONE, STREET_ADDRESS } from "../constants/contact-patterns";
 
 export type Restore = Map<string, string>;
 
@@ -7,13 +7,9 @@ const PHONE_ALL = new RegExp(PHONE.source, "g");
 const ADDRESS_ALL = new RegExp(`${STREET_ADDRESS.source}[^|\\n]*`, "gi");
 const LINK_ALL =
   /(?:https?:\/\/)?(?:www\.)?(?:[\w-]+\.)+(?:com|dev|io|me|net|org|app|my|co|ai|sg|tech|site|page|xyz)(?![\w-])(?:\/[^\s|,;()<>\]]*)?/g;
-const YEAR_RANGE = /(19|20)\d{2}\s*[-–]\s*(19|20)\d{2}/;
-const MIN_PHONE_DIGITS = 9;
 const NAME_LINE = /^\p{L}[\p{L}.'-]*(\s+\p{L}[\p{L}.'-]*){1,3}$/u;
 const NOT_A_NAME = /\b(resume|résumé|cv|curriculum|vitae)\b/i;
 const MAX_NAME_LENGTH = 40;
-
-const countDigits = (text: string) => text.replace(/\D/g, "").length;
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -63,7 +59,7 @@ export const hideDetails = (text: string, knownName?: string) => {
   hidden = hidden.replace(ADDRESS_ALL, (address) => tokenFor("STREET_ADDRESS", address));
 
   hidden = hidden.replace(PHONE_ALL, (match) => {
-    if (countDigits(match) < MIN_PHONE_DIGITS || YEAR_RANGE.test(match)) return match;
+    if (!isPhoneNumber(match)) return match;
     return tokenFor("PHONE", match);
   });
 

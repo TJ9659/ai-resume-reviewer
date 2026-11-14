@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanResume, cleanReviewFixes, removeBullets } from "./review-output.service";
+import { cleanResume, cleanReviewFixes, contentIds, removeBullets } from "./review-output.service";
+import { IResumeContent } from "../models/resume.model";
 
 const geminiResume = {
   name: "Daniel Wong",
@@ -106,6 +107,120 @@ describe("cleanReviewFixes", () => {
 
     expect(fixes).toHaveLength(1);
     expect(fixes[0].edits[0].suggestion).toBe("Built login");
+  });
+
+  it("never lets Gemini edit an email or phone, or remove a whole Education section", () => {
+    const content: IResumeContent = {
+      name: "Daniel Wong",
+      contact: ["daniel.wong@mail.com", "012-345 6789", "Age: 22"],
+      sections: [
+        { id: "s1", heading: "Education", entries: [{ id: "s1e1", title: "Universiti Malaya", bullets: [] }] },
+        { id: "s2", heading: "References", entries: [{ id: "s2e1", bullets: [{ id: "b1", text: "On request" }] }] },
+      ],
+    };
+
+    const fixes = cleanReviewFixes(
+      [
+        {
+          title: "Tidy contact",
+          hint: "Remove extras.",
+          edits: [
+            { kind: "contact", action: "remove", contactIndex: 0 },
+            { kind: "contact", action: "rewrite", contactIndex: 1, text: "0123456789" },
+            { kind: "contact", action: "remove", contactIndex: 2 },
+          ],
+        },
+        { title: "Drop school", hint: "Not needed.", edits: [{ kind: "section", action: "remove", sectionId: "s1" }] },
+        { title: "Drop references", hint: "Not needed.", edits: [{ kind: "section", action: "remove", sectionId: "s2" }] },
+      ],
+      contentIds(content),
+      content,
+    );
+
+    expect(fixes.map((fix) => [fix.title, fix.edits.map((edit) => edit.original)])).toEqual([
+      ["Tidy contact", ["Age: 22"]],
+      ["Drop references", ["References"]],
+    ]);
+  });
+
+  it("adds a fix for a repeated phone number", () => {
+    const content: IResumeContent = {
+      name: "Daniel Wong",
+      contact: ["daniel.wong@mail.com", "012-345 6789", "Kuala Lumpur", "0123456789"],
+      sections: [],
+    };
+
+    const fixes = cleanReviewFixes([], contentIds(content), content);
+
+    expect(fixes).toHaveLength(1);
+    expect(fixes[0].hint).toBe("Your phone number is listed twice.");
+    expect(fixes[0].edits.map((edit) => edit.target)).toEqual([{ kind: "contact", index: 3 }]);
+  });
+
+  it("keeps one number when two phones share one contact item", () => {
+    const content: IResumeContent = {
+      name: "Daniel Wong",
+      contact: ["daniel.wong@mail.com", "Tel (h) 0208 258 3652 (m): 07899 670567"],
+      sections: [],
+    };
+
+    const [fix] = cleanReviewFixes([], contentIds(content), content);
+
+    expect(fix.title).toBe("List one phone number");
+    expect(fix.edits.map((edit) => [edit.action, edit.suggestion])).toEqual([["rewrite", "0208 258 3652"]]);
+  });
+
+  it("rewrites an address to just the city, in any country", () => {
+    const cityFix = (item: string) => {
+      const content: IResumeContent = { name: "Daniel Wong", contact: [item], sections: [] };
+      const fix = cleanReviewFixes([], contentIds(content), content).find((one) => one.title === "Show only your city");
+      return fix?.edits.map((edit) => edit.suggestion ?? "(removed)")[0];
+    };
+
+    expect(cityFix("London, N8 9NS")).toBe("London");
+    expect(cityFix("44 Fenton Road, London, NW1")).toBe("London");
+    expect(cityFix("44 Fentan Road")).toBe("(removed)");
+    expect(cityFix("50450 Kuala Lumpur")).toBe("Kuala Lumpur");
+    expect(cityFix("12 Jalan Ampang, 50450 Kuala Lumpur")).toBe("Kuala Lumpur");
+    expect(cityFix("Singapore 123456")).toBe("Singapore");
+    expect(cityFix("Kuala Lumpur")).toBeUndefined();
+    expect(cityFix("Age: 22")).toBeUndefined();
+  });
+
+  it("drops Gemini's own address edits and advice once our code handles them", () => {
+    const content: IResumeContent = {
+      name: "Daniel Wong",
+      contact: ["daniel.wong@mail.com", "London, N8 9NS", "Age: 22"],
+      sections: [],
+    };
+
+    const fixes = cleanReviewFixes(
+      [
+        { title: "Remove full street address", hint: "City is enough.", edits: [{ kind: "contact", action: "remove", contactIndex: 1 }] },
+        { title: "Shorten your address", hint: "City is enough.", edits: [] },
+        { title: "Remove your age", hint: "Not needed.", edits: [{ kind: "contact", action: "remove", contactIndex: 2 }] },
+      ],
+      contentIds(content),
+      content,
+    );
+
+    expect(fixes.map((fix) => [fix.id, fix.title])).toEqual([
+      ["f1", "Remove your age"],
+      ["f2", "Show only your city"],
+    ]);
+  });
+
+  it("flags an email that is not based on the name or has a joke word", () => {
+    const emailFixes = (email: string, name: string) => {
+      const content: IResumeContent = { name, contact: [email], sections: [] };
+      return cleanReviewFixes([], contentIds(content), content).map((fix) => fix.title);
+    };
+
+    expect(emailFixes("thehotbishop@hotmail.com", "Daniel Wong")).toEqual(["Use a professional email address"]);
+    expect(emailFixes("danielhot@gmail.com", "Daniel Wong")).toEqual(["Use a professional email address"]);
+    expect(emailFixes("daniel.wong@mail.com", "Daniel Wong")).toEqual([]);
+    expect(emailFixes("leocheng@gmail.com", "Cheng Zheng Hao")).toEqual([]);
+    expect(emailFixes("angela.tan1990@gmail.com", "Angela Tan")).toEqual([]);
   });
 
   it("keeps every fix Gemini gives, up to 20", () => {

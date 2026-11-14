@@ -13,6 +13,7 @@ import {
 import { IBullet, IEntry, IResumeContent, ISection } from "../models/resume.model";
 import { targetKey, targetText } from "./fix-edits.service";
 import { CONTENT_LIMITS } from "./resume-content.service";
+import { cityOnly, EMAIL, isAddress, isHandledByCode, phoneNumbers } from "../constants/contact-patterns";
 
 type AiObject = Record<string, unknown>;
 
@@ -195,6 +196,8 @@ export const contentIds = (content: IResumeContent): ContentIds => {
 const MAX_EDITS_PER_FIX = 10;
 const REMOVABLE: EditKind[] = ["bullet", "entry", "section", "contact"];
 const REWRITABLE: EditKind[] = ["bullet", "field", "heading", "name", "contact"];
+const FILLER_SECTION = /referee|reference|hobb|interest|leisure|personal|other/i;
+const UNPROFESSIONAL_EMAIL = /hot|sexy|babe|baby|cutie|princess|angel|lover|killer|gangsta|(^|\D)(69|420)(\D|$)/;
 
 const rewriteLimit = (kind: EditKind) => {
   if (kind === "bullet") return CONTENT_LIMITS.bulletLength;
@@ -241,6 +244,8 @@ const cleanEdit = (raw: AiObject, ids: ContentIds, content: IResumeContent): IFi
 
   const original = targetText(content, target);
   if (original === null) return null;
+  if (target.kind === "contact" && isHandledByCode(original)) return null;
+  if (target.kind === "section" && action === "remove" && !FILLER_SECTION.test(original)) return null;
   if (action === "remove") return { target, action, original, applied: false };
 
   const suggestion = limited(raw.text, rewriteLimit(target.kind));
@@ -248,11 +253,99 @@ const cleanEdit = (raw: AiObject, ids: ContentIds, content: IResumeContent): IFi
   return { target, action, original, suggestion, applied: false };
 };
 
+const nameWords = (name: string) =>
+  name
+    .toLowerCase()
+    .split(/[^\p{L}]+/u)
+    .filter((word) => word.length >= 3);
+
+const isUnprofessionalEmail = (email: string, name: string) => {
+  const words = nameWords(name);
+  let local = email.split("@")[0].toLowerCase();
+  const hasName = words.some((word) => local.replace(/[\d._-]/g, "").includes(word));
+  for (const word of words) local = local.replaceAll(word, " ");
+  if (UNPROFESSIONAL_EMAIL.test(local)) return true;
+  return words.length > 0 && !hasName;
+};
+
+type CodeFix = Omit<IFix, "id"> & { topic: RegExp };
+
+const contactEdit = (content: IResumeContent, index: number, suggestion?: string): IFixEdit => {
+  const original = content.contact[index];
+  if (suggestion) return { target: { kind: "contact", index }, action: "rewrite", original, suggestion, applied: false };
+  return { target: { kind: "contact", index }, action: "remove", original, applied: false };
+};
+
+const phoneFix = (content: IResumeContent): CodeFix | null => {
+  const phones: { index: number; number: string }[] = [];
+  content.contact.forEach((item, index) => {
+    if (EMAIL.test(item)) return;
+    for (const number of phoneNumbers(item)) phones.push({ index, number });
+  });
+  if (phones.length < 2) return null;
+
+  const first = phones[0];
+  const edits: IFixEdit[] = [];
+  if (content.contact[first.index] !== first.number && phones[1].index === first.index) {
+    edits.push(contactEdit(content, first.index, first.number));
+  }
+  for (const phone of phones) {
+    if (phone.index === first.index || edits.some((edit) => edit.target.index === phone.index)) continue;
+    edits.push(contactEdit(content, phone.index));
+  }
+
+  const digits = (number: string) => number.replace(/\D/g, "");
+  const repeated = phones.every((phone) => digits(phone.number) === digits(first.number));
+  return {
+    title: "List one phone number",
+    hint: repeated
+      ? "Your phone number is listed twice."
+      : "Recruiters only need one number. Keep the one you answer.",
+    edits,
+    status: "open",
+    topic: /phone/i,
+  };
+};
+
+const addressFix = (content: IResumeContent): CodeFix | null => {
+  const edits: IFixEdit[] = [];
+  content.contact.forEach((item, index) => {
+    if (!isAddress(item)) return;
+    const city = cityOnly(item);
+    if (city !== item) edits.push(contactEdit(content, index, city));
+  });
+  if (!edits.length) return null;
+  return {
+    title: "Show only your city",
+    hint: "Recruiters only need your city. A full address or postcode takes space and shows where you live.",
+    edits,
+    status: "open",
+    topic: /address|postcode|post code|zip code/i,
+  };
+};
+
+const emailFix = (content: IResumeContent): CodeFix | null => {
+  const email = content.contact.find((item) => EMAIL.test(item));
+  if (!email || !isUnprofessionalEmail(email.match(EMAIL)?.[0] ?? email, content.name)) return null;
+  return {
+    title: "Use a professional email address",
+    hint: "A name-based address such as firstname.lastname@gmail.com looks more professional to recruiters.",
+    edits: [],
+    status: "open",
+    topic: /e-?mail/i,
+  };
+};
+
 export const cleanReviewFixes = (value: unknown, ids: ContentIds, content: IResumeContent) => {
   const usedTargets = new Set<string>();
-  const fixes: IFix[] = [];
+  const fixes: Omit<IFix, "id">[] = [];
+  const codeFixes: CodeFix[] = [];
+  for (const fix of [addressFix(content), phoneFix(content), emailFix(content)]) {
+    if (fix) codeFixes.push(fix);
+  }
 
   for (const fix of objects(value)) {
+    if (fixes.length + codeFixes.length >= MAX_REVIEW_FIXES) break;
     const title = limited(fix.title, MAX_TITLE_LENGTH);
     const hint = limited(fix.hint, MAX_NOTE_LENGTH);
     if (!title || !hint) continue;
@@ -270,11 +363,11 @@ export const cleanReviewFixes = (value: unknown, ids: ContentIds, content: IResu
     }
 
     if (rawEdits.length && !edits.length) continue;
+    if (!edits.length && codeFixes.some((code) => code.topic.test(title))) continue;
     for (const key of keys) usedTargets.add(key);
-    fixes.push({ id: `f${fixes.length + 1}`, title, hint, edits, status: "open" });
-
-    if (fixes.length === MAX_REVIEW_FIXES) break;
+    fixes.push({ title, hint, edits, status: "open" });
   }
 
-  return fixes;
+  for (const { topic, ...fix } of codeFixes) fixes.push(fix);
+  return fixes.map((fix, index) => ({ id: `f${index + 1}`, ...fix }));
 };
