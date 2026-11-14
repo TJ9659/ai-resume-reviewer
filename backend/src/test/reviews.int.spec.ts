@@ -36,8 +36,14 @@ describe("reviews", () => {
     const review = await ReviewModel.findById(res.body.data.reviewId);
     expect(resume?.title).toBe("Daniel CV");
     expect(resume?.latestReview?.reviewId.toString()).toBe(review?._id.toString());
-    expect(review?.fixes[0].bulletId).toBe("b2");
-    expect(review?.fixes[0].original).toBe("Worked on the login page");
+    expect(review?.fixes[0].edits[0].target.bulletId).toBe("b2");
+    expect(review?.fixes[0].edits[0].original).toBe("Worked on the login page");
+    expect(review?.fixes[1].edits.map((edit) => edit.original)).toEqual([
+      "Software Engineer",
+      "EXPERIENCE",
+      "Kuala Lumpur",
+    ]);
+    expect(review?.fixes[2].edits).toEqual([]);
   });
 
   it("never sends the name, email, phone or profile link to Gemini", async () => {
@@ -84,13 +90,66 @@ describe("reviews", () => {
 
     const res = await agent
       .patch(`/api/reviews/${body.data.reviewId}/fixes/f1`)
-      .send({ action: "apply", text: "Rebuilt the login page" });
+      .send({ action: "apply", texts: ["Rebuilt the login page"] });
 
     expect(res.status).toBe(200);
     expect(res.body.data.contentChanged).toBe(true);
     const resume = await ResumeModel.findById(body.data.resumeId);
     const bullets = resume!.content.sections[0].entries[0].bullets;
     expect(bullets.find((bullet) => bullet.id === "b2")?.text).toBe("Rebuilt the login page");
+  });
+
+  it("applies only the ticked changes of a fix, then undoes them", async () => {
+    const agent = await signedInAgent("a@test.com");
+    const { body } = await uploadReview(agent);
+    const fixUrl = `/api/reviews/${body.data.reviewId}/fixes/f2`;
+
+    const apply = await agent.patch(fixUrl).send({ action: "apply", selected: [0, 2] });
+
+    expect(apply.status).toBe(200);
+    expect(apply.body.data.fix.edits.map((edit: { applied: boolean }) => edit.applied)).toEqual([true, false, true]);
+    let resume = await ResumeModel.findById(body.data.resumeId);
+    expect(resume!.content.sections[0].entries[0].title).toBe("Senior Software Engineer");
+    expect(resume!.content.sections[0].heading).toBe("EXPERIENCE");
+    expect(resume!.content.contact).not.toContain("Kuala Lumpur");
+
+    const undo = await agent.patch(fixUrl).send({ action: "reopen" });
+
+    expect(undo.status).toBe(200);
+    expect(undo.body.data.contentChanged).toBe(true);
+    resume = await ResumeModel.findById(body.data.resumeId);
+    expect(resume!.content.sections[0].entries[0].title).toBe("Software Engineer");
+    expect(resume!.content.contact[3]).toBe("Kuala Lumpur");
+  });
+
+  it("refuses to apply a change to a bullet that was deleted", async () => {
+    const agent = await signedInAgent("a@test.com");
+    const { body } = await uploadReview(agent);
+    const resume = await ResumeModel.findById(body.data.resumeId);
+    const content = resume!.toObject().content;
+    content.sections[0].entries[0].bullets = content.sections[0].entries[0].bullets.filter((bullet) => bullet.id !== "b2");
+    await agent.patch(`/api/resumes/${body.data.resumeId}`).send({ content });
+
+    const res = await agent.patch(`/api/reviews/${body.data.reviewId}/fixes/f1`).send({ action: "apply" });
+
+    expect(res.status).toBe(409);
+  });
+
+  it("still applies a fix saved in the old one-bullet format", async () => {
+    const agent = await signedInAgent("a@test.com");
+    const { body } = await uploadReview(agent);
+    await ReviewModel.updateOne(
+      { _id: body.data.reviewId },
+      { $set: { "fixes.0.edits": [], "fixes.0.bulletId": "b2", "fixes.0.original": "Worked on the login page", "fixes.0.suggestion": "Built the login page" } },
+    );
+
+    const read = await agent.get(`/api/reviews/${body.data.reviewId}`);
+    const apply = await agent.patch(`/api/reviews/${body.data.reviewId}/fixes/f1`).send({ action: "apply" });
+
+    expect(read.body.data.fixes[0].edits[0].suggestion).toBe("Built the login page");
+    expect(apply.status).toBe(200);
+    const resume = await ResumeModel.findById(body.data.resumeId);
+    expect(resume!.content.sections[0].entries[0].bullets[1].text).toBe("Built the login page");
   });
 
   it("won't let another user read or change a review", async () => {
@@ -101,7 +160,7 @@ describe("reviews", () => {
     const read = await stranger.get(`/api/reviews/${body.data.reviewId}`);
     const apply = await stranger
       .patch(`/api/reviews/${body.data.reviewId}/fixes/f1`)
-      .send({ action: "apply", text: "Hacked" });
+      .send({ action: "apply", texts: ["Hacked"] });
 
     expect(read.status).toBe(404);
     expect(apply.status).toBe(404);

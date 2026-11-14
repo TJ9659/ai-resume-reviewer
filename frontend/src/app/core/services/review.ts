@@ -40,14 +40,32 @@ export interface CreatedReview {
 
 export type FixStatus = 'open' | 'applied' | 'dismissed';
 
+export type EditKind = 'bullet' | 'field' | 'heading' | 'name' | 'contact' | 'entry' | 'section';
+export type EntryField = 'title' | 'subtitle' | 'location' | 'dates' | 'link';
+
+export interface EditTarget {
+  kind: EditKind;
+  bulletId?: string;
+  entryId?: string;
+  sectionId?: string;
+  field?: EntryField;
+  index?: number;
+}
+
+export interface FixEdit {
+  target: EditTarget;
+  action: 'rewrite' | 'remove';
+  original: string;
+  suggestion?: string;
+  applied: boolean;
+  appliedText?: string;
+}
+
 export interface ReviewFix {
   id: string;
   title: string;
   hint: string;
-  bulletId?: string;
-  original?: string;
-  suggestion?: string;
-  appliedText?: string;
+  edits: FixEdit[];
   status: FixStatus;
 }
 
@@ -103,9 +121,14 @@ export class ReviewService {
       .pipe(map((response) => response.data));
   }
 
-  updateFix(reviewId: string, fixId: string, action: FixAction, text?: string): Observable<FixUpdate> {
+  updateFix(
+    reviewId: string,
+    fixId: string,
+    action: FixAction,
+    changes?: { selected: number[]; texts: string[] },
+  ): Observable<FixUpdate> {
     return this.http
-      .patch<ApiResponse<FixUpdate>>(`${this.reviewUrl}/${reviewId}/fixes/${fixId}`, { action, text })
+      .patch<ApiResponse<FixUpdate>>(`${this.reviewUrl}/${reviewId}/fixes/${fixId}`, { action, ...changes })
       .pipe(map((response) => response.data));
   }
 

@@ -167,9 +167,9 @@ const readContentFromText = async (
     await generateJson(buildImportPrompt(hidden.text), importSchema, models),
     hidden.restore,
   );
-  const { resume: content, bulletIds } = cleanResume(aiOutput.resume);
+  const { resume: content, ids } = cleanResume(aiOutput.resume);
   const unmatched = findUnmatchedBullets(content, resumeText);
-  return { content, bulletIds, unmatched };
+  return { content, ids, unmatched };
 };
 
 export const importResume = async (req: Request, res: Response) => {
@@ -192,7 +192,7 @@ export const importResume = async (req: Request, res: Response) => {
     if (retry.unmatched.length < attempt.unmatched.length) attempt = retry;
   }
 
-  const { content } = removeBullets(attempt.content, attempt.bulletIds, attempt.unmatched);
+  const { content } = removeBullets(attempt.content, attempt.ids, attempt.unmatched);
   if (!content.sections.length) {
     throw badRequest("We couldn’t make sense of that resume. Try another PDF or DOCX.");
   }

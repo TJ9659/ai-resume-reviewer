@@ -1,5 +1,6 @@
 import { ResponseSchema, SchemaType } from "@google/generative-ai";
 import { CATEGORY_KEYS } from "../constants/categories";
+import { EDIT_ACTIONS, EDIT_KINDS, ENTRY_FIELDS } from "../models/review.model";
 
 const categoriesSchema: ResponseSchema = {
   type: SchemaType.OBJECT,
@@ -32,6 +33,27 @@ const stringList: ResponseSchema = {
   items: { type: SchemaType.STRING },
 };
 
+const enumOf = (values: readonly string[]): ResponseSchema => ({
+  type: SchemaType.STRING,
+  format: "enum",
+  enum: [...values],
+});
+
+const editSchema: ResponseSchema = {
+  type: SchemaType.OBJECT,
+  properties: {
+    kind: enumOf(EDIT_KINDS),
+    action: enumOf(EDIT_ACTIONS),
+    bulletId: { type: SchemaType.STRING },
+    entryId: { type: SchemaType.STRING },
+    sectionId: { type: SchemaType.STRING },
+    field: enumOf(ENTRY_FIELDS),
+    contactIndex: { type: SchemaType.INTEGER },
+    text: { type: SchemaType.STRING },
+  },
+  required: ["kind", "action"],
+};
+
 const reviewOutputProperties: Record<string, ResponseSchema> = {
   problems: stringList,
   categories: categoryFeedbackSchema,
@@ -42,8 +64,7 @@ const reviewOutputProperties: Record<string, ResponseSchema> = {
       properties: {
         title: { type: SchemaType.STRING },
         hint: { type: SchemaType.STRING },
-        bulletId: { type: SchemaType.STRING },
-        suggestion: { type: SchemaType.STRING },
+        edits: { type: SchemaType.ARRAY, items: editSchema },
       },
       required: ["title", "hint"],
     },
@@ -60,12 +81,14 @@ const resumeSchema: ResponseSchema = {
       items: {
         type: SchemaType.OBJECT,
         properties: {
+          id: { type: SchemaType.STRING },
           heading: { type: SchemaType.STRING },
           entries: {
             type: SchemaType.ARRAY,
             items: {
               type: SchemaType.OBJECT,
               properties: {
+                id: { type: SchemaType.STRING },
                 title: { type: SchemaType.STRING },
                 subtitle: { type: SchemaType.STRING },
                 location: { type: SchemaType.STRING },
@@ -83,11 +106,11 @@ const resumeSchema: ResponseSchema = {
                   },
                 },
               },
-              required: ["bullets"],
+              required: ["id", "bullets"],
             },
           },
         },
-        required: ["heading", "entries"],
+        required: ["id", "heading", "entries"],
       },
     },
   },

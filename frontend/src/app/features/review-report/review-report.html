@@ -205,15 +205,24 @@
                 </p>
                 <p class="mt-1 text-gray-600">{{ fix.hint }}</p>
               </div>
-              @if (fix.original && fix.suggestion) {
-                <div class="rounded-2xl bg-gray-100 p-4">
-                  <p class="text-xs font-semibold uppercase tracking-wider text-gray-600">Now</p>
-                  <p class="mt-1 text-gray-800">{{ fix.original }}</p>
-                </div>
-                <div class="rounded-2xl border border-blue-600 p-4">
-                  <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Suggested</p>
-                  <p class="mt-1 text-black">{{ fix.suggestion }}</p>
-                </div>
+              @for (edit of fix.edits; track $index) {
+                @if (edit.action === 'remove') {
+                  <div class="rounded-2xl bg-gray-100 p-4">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-red-700">Remove</p>
+                    <p class="mt-1 text-gray-800 line-through">{{ edit.original }}</p>
+                  </div>
+                } @else {
+                  <div class="grid gap-2 md:grid-cols-2">
+                    <div class="rounded-2xl bg-gray-100 p-4">
+                      <p class="text-xs font-semibold uppercase tracking-wider text-gray-600">Now</p>
+                      <p class="mt-1 text-gray-800">{{ edit.original || '(empty)' }}</p>
+                    </div>
+                    <div class="rounded-2xl border border-blue-600 p-4">
+                      <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Suggested</p>
+                      <p class="mt-1 text-black">{{ edit.suggestion }}</p>
+                    </div>
+                  </div>
+                }
               }
             </div>
           }

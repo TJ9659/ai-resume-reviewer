@@ -22,10 +22,42 @@ export interface IReviewTarget {
   jobDescription?: string;
 }
 
+export const EDIT_KINDS = ["bullet", "field", "heading", "name", "contact", "entry", "section"] as const;
+export type EditKind = (typeof EDIT_KINDS)[number];
+
+export const EDIT_ACTIONS = ["rewrite", "remove"] as const;
+export type EditAction = (typeof EDIT_ACTIONS)[number];
+
+export const ENTRY_FIELDS = ["title", "subtitle", "location", "dates", "link"] as const;
+export type EntryField = (typeof ENTRY_FIELDS)[number];
+
+export interface IEditTarget {
+  kind: EditKind;
+  bulletId?: string;
+  entryId?: string;
+  sectionId?: string;
+  field?: EntryField;
+  index?: number;
+}
+
+export interface IFixEdit {
+  target: IEditTarget;
+  action: EditAction;
+  original: string;
+  suggestion?: string;
+  applied: boolean;
+  appliedText?: string;
+  removed?: unknown;
+  parentId?: string;
+  position?: number;
+  order?: number;
+}
+
 export interface IFix {
   id: string;
   title: string;
   hint: string;
+  edits: IFixEdit[];
   bulletId?: string;
   original?: string;
   suggestion?: string;
@@ -65,11 +97,40 @@ const targetSchema = new Schema<IReviewTarget>(
   { _id: false },
 );
 
+const editTargetSchema = new Schema<IEditTarget>(
+  {
+    kind: { type: String, enum: EDIT_KINDS, required: true },
+    bulletId: String,
+    entryId: String,
+    sectionId: String,
+    field: { type: String, enum: ENTRY_FIELDS },
+    index: Number,
+  },
+  { _id: false },
+);
+
+const fixEditSchema = new Schema<IFixEdit>(
+  {
+    target: { type: editTargetSchema, required: true },
+    action: { type: String, enum: EDIT_ACTIONS, required: true },
+    original: { type: String, default: "" },
+    suggestion: String,
+    applied: { type: Boolean, default: false },
+    appliedText: String,
+    removed: Schema.Types.Mixed,
+    parentId: String,
+    position: Number,
+    order: Number,
+  },
+  { _id: false },
+);
+
 const fixSchema = new Schema<IFix>(
   {
     id: { type: String, required: true },
     title: { type: String, required: true },
     hint: { type: String, required: true },
+    edits: { type: [fixEditSchema], default: [] },
     bulletId: String,
     original: String,
     suggestion: String,

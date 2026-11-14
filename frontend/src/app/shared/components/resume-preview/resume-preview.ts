@@ -31,7 +31,7 @@ export class ResumePreview {
 
   readonly content = input.required<ResumeContent>();
   readonly templateId = input<TemplateId>('classic');
-  readonly highlightBulletId = input<string>();
+  readonly highlightIds = input<string[]>([]);
 
   readonly unsupported = computed(() => unsupportedScripts(this.content()));
 
@@ -46,8 +46,8 @@ export class ResumePreview {
     effect(() => {
       const content = this.content();
       const templateId = this.templateId();
-      const highlightBulletId = this.highlightBulletId();
-      void this.render(content, templateId, highlightBulletId);
+      const highlightIds = this.highlightIds();
+      void this.render(content, templateId, highlightIds);
     });
 
     afterNextRender(() => {
@@ -58,7 +58,7 @@ export class ResumePreview {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => {
           if (this.pageWidth() !== this.lastWidth) {
-            void this.render(this.content(), this.templateId(), this.highlightBulletId());
+            void this.render(this.content(), this.templateId(), this.highlightIds());
           }
         }, RESIZE_DELAY);
       });
@@ -75,10 +75,10 @@ export class ResumePreview {
     return Math.max(this.pages().nativeElement.clientWidth - PAGE_PADDING, 0);
   }
 
-  private async render(content: ResumeContent, templateId: TemplateId, highlightBulletId?: string) {
+  private async render(content: ResumeContent, templateId: TemplateId, highlightIds: string[]) {
     const request = ++this.latestRequest;
     try {
-      const blob = await this.pdf.getBlob(content, templateId, { highlightBulletId });
+      const blob = await this.pdf.getBlob(content, templateId, { highlightIds });
       const width = this.pageWidth();
       if (request !== this.latestRequest || !width) return;
 

@@ -24,10 +24,11 @@ import { hasBullets } from "../services/resume-content.service";
 import { HiddenText, hideDetails, restoreDetails } from "../services/privacy.service";
 import { markAiCalled } from "../middleware/rate-limits";
 import {
-  bulletMap,
   cleanCategories,
   cleanCategoryFeedback,
   cleanResume,
+  contentIds,
+  ContentIds,
   cleanReviewFixes,
   cleanSampleFixes,
   findUnmatchedBullets,
@@ -38,6 +39,7 @@ import {
 } from "../services/review-output.service";
 import { badRequest, notFound } from "../utils/http-error";
 import { applyRuleCap, ruleCaps } from "../services/rule-scores";
+import { fixEdits } from "../services/fix-edits.service";
 import { CATEGORY_KEYS } from "../constants/categories";
 import { ACCURATE_GEMINI_MODELS } from "../constants/gemini";
 
@@ -78,7 +80,7 @@ const readTarget = (body: Record<string, unknown> | undefined): IReviewTarget =>
 
 const scoreReview = (
   aiOutput: Record<string, unknown>,
-  bulletIds: Map<string, IBullet>,
+  ids: ContentIds,
   content: IResumeContent,
   target: IReviewTarget,
 ) => {
@@ -92,7 +94,7 @@ const scoreReview = (
     categories,
     score,
     label: scoreLabel(score),
-    fixes: cleanReviewFixes(aiOutput.fixes, bulletIds),
+    fixes: cleanReviewFixes(aiOutput.fixes, ids, content),
   };
 };
 
@@ -110,7 +112,7 @@ export const analyzeSampleResume = async (req: Request, res: Response) => {
 
   const parsed = cleanResume(aiOutput.resume);
   const unmatched = findUnmatchedBullets(parsed.resume, resumeText);
-  const { content } = removeBullets(parsed.resume, parsed.bulletIds, unmatched);
+  const { content } = removeBullets(parsed.resume, parsed.ids, unmatched);
 
   const categories = cleanCategories(aiOutput.categories);
   if (content.sections.length) {
@@ -145,9 +147,9 @@ const reviewUploadedText = async (
     await generateJson(buildReviewPrompt(hidden.text, target), reviewSchema, models),
     hidden.restore,
   );
-  const { resume: content, bulletIds } = cleanResume(aiOutput.resume);
+  const { resume: content, ids } = cleanResume(aiOutput.resume);
   const unmatched = findUnmatchedBullets(content, resumeText);
-  return { aiOutput, content, bulletIds, unmatched };
+  return { aiOutput, content, ids, unmatched };
 };
 
 export const createReview = async (req: Request, res: Response) => {
@@ -167,12 +169,12 @@ export const createReview = async (req: Request, res: Response) => {
   }
 
   const { aiOutput } = attempt;
-  const { content, bulletIds } = removeBullets(attempt.content, attempt.bulletIds, attempt.unmatched);
+  const { content, ids } = removeBullets(attempt.content, attempt.ids, attempt.unmatched);
   if (!content.sections.length) {
     throw badRequest("We couldn’t make sense of that resume. Try another PDF or DOCX.");
   }
 
-  const { categories, score, label, fixes } = scoreReview(aiOutput, bulletIds, content, target);
+  const { categories, score, label, fixes } = scoreReview(aiOutput, ids, content, target);
   const reviewId = new Types.ObjectId();
   const now = new Date();
 
@@ -228,7 +230,7 @@ export const reviewExistingResume = async (req: Request, res: Response) => {
   );
   const { categories, score, label, fixes } = scoreReview(
     aiOutput,
-    bulletMap(content),
+    contentIds(content),
     content,
     target,
   );
@@ -274,5 +276,12 @@ export const getReview = async (req: Request, res: Response) => {
   );
   if (!review) throw notFound(REVIEW_NOT_FOUND);
 
-  res.status(200).json({ success: true, data: review });
+  const data = review.toObject();
+  const fixes = [];
+  for (const fix of data.fixes) {
+    const { bulletId, original, suggestion, appliedText, ...rest } = fix;
+    fixes.push({ ...rest, edits: fixEdits(fix) });
+  }
+
+  res.status(200).json({ success: true, data: { ...data, fixes } });
 };

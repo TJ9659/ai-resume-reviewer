@@ -3,11 +3,23 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { LucideCheck } from '@lucide/angular';
 import { getErrorMessage } from '../../core/services/auth';
-import { FixAction, Review, ReviewFix, ReviewService } from '../../core/services/review';
+import { findTarget } from '../../core/resume/edit-targets';
+import { FixAction, FixEdit, Review, ReviewFix, ReviewService } from '../../core/services/review';
 import { ResumeDetail, ResumeService } from '../../core/services/resume';
 import { ResumePreview } from '../../shared/components/resume-preview/resume-preview';
 
 const PLACEHOLDER = /\[[^\]]+\]/;
+
+interface EditRow {
+  edit: FixEdit;
+  label: string;
+  now: string;
+  missing: boolean;
+  changed: boolean;
+  hasPlaceholder: boolean;
+  highlightId?: string;
+  sectionId?: string;
+}
 
 @Component({
   selector: 'app-guided-fix',
@@ -29,7 +41,8 @@ export class GuidedFix implements OnInit {
   readonly loadError = signal('');
 
   readonly index = signal(0);
-  readonly draft = signal('');
+  readonly drafts = signal<string[]>([]);
+  readonly selected = signal<boolean[]>([]);
   readonly saving = signal(false);
   readonly actionError = signal('');
   readonly reReviewing = signal(false);
@@ -38,32 +51,62 @@ export class GuidedFix implements OnInit {
 
   readonly fixes = computed(() => this.review()?.fixes ?? []);
   readonly current = computed<ReviewFix | undefined>(() => this.fixes()[this.index()]);
-  readonly isBulletFix = computed(() => Boolean(this.current()?.bulletId && this.current()?.original));
-  readonly hasPlaceholder = computed(() => PLACEHOLDER.test(this.draft()));
+  readonly isOpen = computed(() => this.current()?.status === 'open');
 
-  readonly currentBullet = computed(() => {
-    const bulletId = this.current()?.bulletId;
+  readonly rows = computed<EditRow[]>(() => {
+    const fix = this.current();
     const resume = this.resume();
-    if (!bulletId || !resume) return null;
+    if (!fix) return [];
 
-    for (const section of resume.content.sections) {
-      for (const entry of section.entries) {
-        for (const bullet of entry.bullets) {
-          if (bullet.id === bulletId) return { sectionId: section.id, text: bullet.text };
-        }
-      }
+    const rows: EditRow[] = [];
+    fix.edits.forEach((edit, index) => {
+      const found = resume ? findTarget(resume.content, edit.target) : null;
+      const missing = resume !== null && found === null && !edit.applied;
+      const now = found ? found.text : edit.original;
+      rows.push({
+        edit,
+        label: found?.label ?? 'Part of your resume',
+        now,
+        missing,
+        changed: fix.status === 'open' && found !== null && found.text !== edit.original,
+        hasPlaceholder: edit.action === 'rewrite' && PLACEHOLDER.test(this.drafts()[index] ?? ''),
+        highlightId: found?.highlightId,
+        sectionId: found?.sectionId,
+      });
+    });
+    return rows;
+  });
+
+  readonly highlightIds = computed(() => {
+    const ids: string[] = [];
+    for (const row of this.rows()) {
+      if (row.highlightId) ids.push(row.highlightId);
+    }
+    return ids;
+  });
+
+  readonly editSectionId = computed(() => {
+    for (const row of this.rows()) {
+      if (row.sectionId) return row.sectionId;
     }
     return null;
   });
 
-  readonly bulletMissing = computed(
-    () => this.isBulletFix() && this.resume() !== null && this.currentBullet() === null,
-  );
+  readonly chosen = computed(() => {
+    const chosen: number[] = [];
+    this.rows().forEach((row, index) => {
+      if (this.selected()[index] && !row.missing) chosen.push(index);
+    });
+    return chosen;
+  });
 
-  readonly bulletEdited = computed(() => {
-    const fix = this.current();
-    const bullet = this.currentBullet();
-    return fix?.status === 'open' && bullet !== null && bullet.text !== fix.original;
+  readonly canApply = computed(() => {
+    const chosen = this.chosen();
+    if (!chosen.length) return false;
+    for (const index of chosen) {
+      if (this.rows()[index].edit.action === 'rewrite' && !this.drafts()[index]?.trim()) return false;
+    }
+    return true;
   });
 
   readonly backToFixes = computed(() => `/reviews/${this.id()}/fix`);
@@ -126,16 +169,33 @@ export class GuidedFix implements OnInit {
     const fix = this.fixes()[index];
     if (!fix) return;
     this.index.set(index);
-    this.draft.set(fix.appliedText ?? fix.suggestion ?? '');
+
+    const drafts: string[] = [];
+    const selected: boolean[] = [];
+    for (const edit of fix.edits) {
+      drafts.push(edit.appliedText ?? edit.suggestion ?? '');
+      selected.push(fix.status === 'open' ? true : edit.applied);
+    }
+    this.drafts.set(drafts);
+    this.selected.set(selected);
     this.actionError.set('');
   }
 
-  onDraftInput(event: Event) {
-    this.draft.set((event.target as HTMLTextAreaElement).value);
+  onDraftInput(index: number, event: Event) {
+    const drafts = [...this.drafts()];
+    drafts[index] = (event.target as HTMLTextAreaElement).value;
+    this.drafts.set(drafts);
+  }
+
+  toggle(index: number, event: Event) {
+    const selected = [...this.selected()];
+    selected[index] = (event.target as HTMLInputElement).checked;
+    this.selected.set(selected);
   }
 
   apply() {
-    this.run('apply', this.draft());
+    if (!this.canApply()) return;
+    this.run('apply', { selected: this.chosen(), texts: this.drafts() });
   }
 
   skip() {
@@ -150,7 +210,7 @@ export class GuidedFix implements OnInit {
     this.run('reopen', undefined, false);
   }
 
-  private run(action: FixAction, text?: string, advance = true) {
+  private run(action: FixAction, changes?: { selected: number[]; texts: string[] }, advance = true) {
     const review = this.review();
     const fix = this.current();
     if (!review || !fix) return;
@@ -158,7 +218,7 @@ export class GuidedFix implements OnInit {
     this.saving.set(true);
     this.actionError.set('');
 
-    this.reviewService.updateFix(review._id, fix.id, action, text).subscribe({
+    this.reviewService.updateFix(review._id, fix.id, action, changes).subscribe({
       next: ({ fix: updated, contentChanged }) => {
         if (contentChanged) this.loadResume(review.resumeId._id);
         this.review.set({

@@ -5,8 +5,8 @@ import { FAST_GEMINI_MODELS } from "../constants/gemini";
 const genAI = new GoogleGenerativeAI(env.geminiApiKey);
 
 const RETRYABLE_STATUSES = [429, 500, 503];
-const REQUEST_TIMEOUT_MS = 60_000;
-const MAX_OUTPUT_TOKENS = 16_384;
+const REQUEST_TIMEOUT_MS = 90_000;
+const MAX_OUTPUT_TOKENS = 32_768;
 
 export class AiBusyError extends Error {}
 

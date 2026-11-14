@@ -136,56 +136,100 @@
               <p class="text-lg text-gray-600">{{ fix.hint }}</p>
             </div>
 
-            @if (isBulletFix() && bulletMissing() && fix.status === 'open') {
-              <p class="rounded-2xl bg-amber-50 p-5 text-amber-900">
-                This bullet is no longer in your resume, so there’s nothing to apply. Skip this fix, or add the
-                bullet back in the builder.
-              </p>
-            } @else if (isBulletFix()) {
-              <div class="rounded-2xl bg-gray-100 p-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-gray-600">Now</p>
-                <p class="mt-1 text-gray-800">{{ currentBullet()?.text ?? fix.original }}</p>
-                @if (bulletEdited()) {
-                  <p class="mt-2 text-sm text-gray-600">You changed this bullet since the review.</p>
-                }
-              </div>
+            @if (rows().length) {
+              <div class="flex flex-col gap-3">
+                @for (row of rows(); track $index) {
+                  <div
+                    class="flex flex-col gap-3 rounded-2xl border border-gray-200 p-4"
+                    [class.opacity-60]="isOpen() && !selected()[$index]"
+                  >
+                    <div class="flex flex-wrap items-center gap-3">
+                      @if (isOpen()) {
+                        <input
+                          type="checkbox"
+                          [id]="'edit-' + $index"
+                          [checked]="selected()[$index]"
+                          [disabled]="row.missing || saving()"
+                          (change)="toggle($index, $event)"
+                          class="h-5 w-5 cursor-pointer accent-black disabled:cursor-not-allowed"
+                        />
+                        <label [for]="'edit-' + $index" class="cursor-pointer text-sm font-medium text-black">
+                          {{ row.label }}
+                        </label>
+                      } @else {
+                        <p class="text-sm font-medium text-black">{{ row.label }}</p>
+                        @if (row.edit.applied) {
+                          <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-900">Done</span>
+                        } @else {
+                          <span class="rounded-full bg-gray-200 px-2.5 py-0.5 text-xs font-medium text-gray-800">Not applied</span>
+                        }
+                      }
+                    </div>
 
-              <div class="flex flex-col gap-2">
-                <label
-                  for="fix-draft"
-                  class="text-xs font-semibold uppercase tracking-wider text-blue-700"
-                >
-                  @if (fix.status === 'applied') {
-                    Applied
-                  } @else {
-                    Suggested, edit before applying
-                  }
-                </label>
-                <textarea
-                  id="fix-draft"
-                  rows="3"
-                  [value]="draft()"
-                  (input)="onDraftInput($event)"
-                  [readOnly]="fix.status !== 'open'"
-                  class="w-full resize-y rounded-2xl border border-blue-600 p-4 text-base text-black focus:outline-none focus:ring-2 focus:ring-blue-600 read-only:border-gray-200 read-only:bg-gray-50"
-                ></textarea>
-                @if (fix.status === 'open' && hasPlaceholder()) {
-                  <p class="text-sm text-amber-800">
-                    Replace the parts in [brackets] with your real numbers before applying.
-                  </p>
+                    @if (row.missing) {
+                      <p class="text-sm text-amber-900">
+                        This is no longer in your resume, so it can’t be changed here.
+                      </p>
+                    } @else {
+                      <div class="rounded-xl bg-gray-100 p-3">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-600">Now</p>
+                        <p class="mt-1 text-gray-800">{{ row.now || '(empty)' }}</p>
+                        @if (row.changed) {
+                          <p class="mt-2 text-sm text-gray-600">You changed this since the review.</p>
+                        }
+                      </div>
+
+                      @if (row.edit.action === 'remove') {
+                        <p class="text-sm font-medium text-red-700">
+                          @if (isOpen()) {
+                            Will be removed
+                          } @else if (row.edit.applied) {
+                            Removed
+                          } @else {
+                            Kept
+                          }
+                        </p>
+                      } @else {
+                        <label
+                          [for]="'edit-text-' + $index"
+                          class="text-xs font-semibold uppercase tracking-wider text-blue-700"
+                        >
+                          @if (isOpen()) {
+                            Suggested, edit before applying
+                          } @else {
+                            Changed to
+                          }
+                        </label>
+                        <textarea
+                          [id]="'edit-text-' + $index"
+                          rows="2"
+                          [value]="drafts()[$index]"
+                          (input)="onDraftInput($index, $event)"
+                          [readOnly]="!isOpen()"
+                          maxlength="500"
+                          class="w-full resize-y rounded-xl border border-blue-600 p-3 text-base text-black focus:outline-none focus:ring-2 focus:ring-blue-600 read-only:border-gray-200 read-only:bg-gray-50"
+                        ></textarea>
+                        @if (isOpen() && row.hasPlaceholder) {
+                          <p class="text-sm text-amber-800">
+                            Replace the parts in [brackets] with your real numbers before applying.
+                          </p>
+                        }
+                      }
+                    }
+                  </div>
                 }
               </div>
             } @else {
               <p class="rounded-2xl bg-gray-100 p-5 text-gray-700">
-                This fix is about your whole resume. Make the change in the builder, then come back and
+                This fix needs new content, so make the change in the builder, then come back and
                 mark it as done.
               </p>
             }
 
-            @if (isBulletFix() && currentBullet(); as bullet) {
+            @if (editSectionId(); as sectionId) {
               <a
                 [routerLink]="['/resumes', r.resumeId._id, 'edit']"
-                [queryParams]="{ step: bullet.sectionId, back: backToFixes() }"
+                [queryParams]="{ step: sectionId, back: backToFixes() }"
                 class="self-start text-sm font-medium text-black underline hover:text-gray-600"
               >
                 Edit this section in the builder
@@ -197,17 +241,21 @@
             }
 
             <div class="flex flex-wrap items-center gap-3">
-              @if (fix.status === 'open') {
-                @if (isBulletFix() && !bulletMissing()) {
+              @if (isOpen()) {
+                @if (rows().length) {
                   <button
                     type="button"
                     (click)="apply()"
-                    [disabled]="saving() || !draft().trim()"
+                    [disabled]="saving() || !canApply()"
                     class="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Apply
+                    @if (rows().length > 1) {
+                      Apply {{ chosen().length }} of {{ rows().length }}
+                    } @else {
+                      Apply
+                    }
                   </button>
-                } @else if (!isBulletFix()) {
+                } @else {
                   <a
                     [routerLink]="['/resumes', r.resumeId._id, 'edit']"
                     [queryParams]="{ step: 'finish', back: backToFixes() }"
@@ -267,14 +315,14 @@
 
         <aside class="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6" aria-label="Your resume">
           <p class="text-sm font-medium text-gray-600">
-            Your resume · the highlighted line is this fix
+            Your resume · the highlighted parts are this fix
           </p>
           @if (resume(); as resumeDetail) {
             <app-resume-preview
               class="h-[70vh] min-h-96"
               [content]="resumeDetail.content"
               [templateId]="resumeDetail.templateId"
-              [highlightBulletId]="current()?.bulletId"
+              [highlightIds]="highlightIds()"
             />
           } @else if (resumeError()) {
             <div

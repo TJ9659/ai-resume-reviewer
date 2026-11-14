@@ -51,9 +51,11 @@ export const fakeReviewReply = () => ({
     contact: ["[EMAIL_1]", "[PHONE_1]", "[LINK_1 github.com]", "Kuala Lumpur"],
     sections: [
       {
+        id: "s1",
         heading: "EXPERIENCE",
         entries: [
           {
+            id: "e1",
             title: "Software Engineer",
             subtitle: "Acme",
             dates: "2021 - 2023",
@@ -79,8 +81,23 @@ export const fakeReviewReply = () => ({
     {
       title: "Start with a strong verb",
       hint: "This bullet opens with a weak phrase.",
-      bulletId: "b2",
-      suggestion: "Rebuilt the login page, cutting sign-in errors by [X]%",
+      edits: [
+        { kind: "bullet", action: "rewrite", bulletId: "b2", text: "Rebuilt the login page, cutting sign-in errors by [X]%" },
+      ],
+    },
+    {
+      title: "Tidy the header",
+      hint: "The title, heading and contact line need small fixes.",
+      edits: [
+        { kind: "field", action: "rewrite", entryId: "e1", field: "title", text: "Senior Software Engineer" },
+        { kind: "heading", action: "rewrite", sectionId: "s1", text: "Experience" },
+        { kind: "contact", action: "remove", contactIndex: 3 },
+      ],
+    },
+    {
+      title: "Add a summary",
+      hint: "A two-line summary helps recruiters place you.",
+      edits: [],
     },
   ],
 });
