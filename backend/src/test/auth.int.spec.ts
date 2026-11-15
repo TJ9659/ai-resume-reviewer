@@ -37,6 +37,17 @@ describe("auth", () => {
     expect(afterLogout.status).toBe(401);
   });
 
+  it("signs out the old account when a new account's email is confirmed", async () => {
+    const agent = await signedInAgent("old@test.com");
+    expect((await agent.get("/api/auth/me")).status).toBe(200);
+
+    await request(app).post("/api/auth/register").send({ email: "daniel.wong@test.com", password: PASSWORD });
+    const verified = await agent.post("/api/auth/verify-email").send({ token: tokenFrom(sentLink()) });
+
+    expect(verified.status).toBe(200);
+    expect((await agent.get("/api/auth/me")).status).toBe(401);
+  });
+
   it("refuses to sign in before the email is confirmed", async () => {
     const email = "unverified@test.com";
     await request(app).post("/api/auth/register").send({ email, password: PASSWORD });

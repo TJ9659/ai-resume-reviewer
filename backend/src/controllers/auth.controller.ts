@@ -90,6 +90,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
   user.verificationTokenExpiresAt = undefined;
   await user.save();
 
+  endSession(res);
   res.status(200).json({ success: true, message: "Email confirmed" });
 };
 
