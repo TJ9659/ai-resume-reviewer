@@ -1,5 +1,6 @@
 import { IBullet, IEntry, IResumeContent, ISection } from "../models/resume.model";
 import { IEditTarget, IFix, IFixEdit } from "../models/review.model";
+import { randomBytes } from "crypto";
 import { HttpError } from "../utils/http-error";
 
 const findSection = (content: IResumeContent, sectionId?: string) => {
@@ -69,7 +70,7 @@ const setText = (content: IResumeContent, target: IEditTarget, text: string) => 
     return true;
   }
   if (target.kind === "contact") {
-    if (target.index === undefined || target.index >= content.contact.length) return false;
+    if (target.index === undefined || target.index < 0 || target.index >= content.contact.length) return false;
     content.contact[target.index] = text;
     return true;
   }
@@ -97,7 +98,7 @@ const setText = (content: IResumeContent, target: IEditTarget, text: string) => 
 const removeTarget = (content: IResumeContent, edit: IFixEdit) => {
   const { target } = edit;
   if (target.kind === "contact") {
-    if (target.index === undefined || target.index >= content.contact.length) return false;
+    if (target.index === undefined || target.index < 0 || target.index >= content.contact.length) return false;
     edit.removed = content.contact.splice(target.index, 1)[0];
     edit.position = target.index;
     return true;
@@ -159,13 +160,51 @@ const putBack = (content: IResumeContent, edit: IFixEdit) => {
   return false;
 };
 
+const newBulletId = (content: IResumeContent) => {
+  let id = `b-${randomBytes(4).toString("hex")}`;
+  while (findBullet(content, id)) id = `b-${randomBytes(4).toString("hex")}`;
+  return id;
+};
+
+const addBullet = (content: IResumeContent, edit: IFixEdit, text: string) => {
+  const found = findEntry(content, edit.target.entryId);
+  if (!found || !text) return false;
+  const id = newBulletId(content);
+  found.entry.bullets.push({ id, text });
+  edit.target = { ...edit.target, bulletId: id };
+  return true;
+};
+
+const removeAddedBullet = (content: IResumeContent, edit: IFixEdit) => {
+  const found = findBullet(content, edit.target.bulletId);
+  if (!found || found.bullet.text !== edit.appliedText) return false;
+  found.entry.bullets.splice(found.index, 1);
+  return true;
+};
+
+const resetTarget = (edit: IFixEdit): IEditTarget => {
+  if (edit.action !== "add") return edit.target;
+  return { kind: edit.target.kind, entryId: edit.target.entryId };
+};
+
 const resetEdit = (edit: IFixEdit): IFixEdit => ({
-  target: edit.target,
+  target: resetTarget(edit),
   action: edit.action,
   original: edit.original,
   suggestion: edit.suggestion,
+  ...(edit.choices?.length ? { choices: edit.choices } : {}),
   applied: false,
 });
+
+const locateContact = (contact: string[], index: number | undefined, text: string) => {
+  if (index !== undefined && contact[index] === text) return index;
+  return contact.indexOf(text);
+};
+
+const withContactIndex = (edit: IFixEdit, contact: string[], text: string) => {
+  if (edit.target.kind !== "contact") return;
+  edit.target = { ...edit.target, index: locateContact(contact, edit.target.index, text) };
+};
 
 const GONE_MESSAGE = "Part of this fix is no longer in your resume. Untick it, or change it in the builder.";
 
@@ -176,6 +215,7 @@ export const applyEdits = (
   texts: Map<number, string>,
 ): IFixEdit[] => {
   const result = edits.map(resetEdit);
+  for (const index of selected) withContactIndex(result[index], content.contact, result[index].original);
   let order = 0;
 
   for (const index of selected) {
@@ -183,6 +223,16 @@ export const applyEdits = (
     if (edit.action !== "rewrite") continue;
     const text = texts.get(index) ?? edit.suggestion ?? "";
     if (!setText(content, edit.target, text)) throw new HttpError(409, GONE_MESSAGE);
+    edit.applied = true;
+    edit.appliedText = text;
+    edit.order = order++;
+  }
+
+  for (const index of selected) {
+    const edit = result[index];
+    if (edit.action !== "add") continue;
+    const text = texts.get(index) ?? edit.suggestion ?? "";
+    if (!addBullet(content, edit, text)) throw new HttpError(409, GONE_MESSAGE);
     edit.applied = true;
     edit.appliedText = text;
     edit.order = order++;
@@ -206,7 +256,10 @@ export const undoEdits = (content: IResumeContent, edits: IFixEdit[]) => {
   applied.sort((a, b) => (b.order ?? 0) - (a.order ?? 0));
 
   for (const edit of applied) {
-    if (edit.action === "remove") {
+    if (edit.action === "rewrite") withContactIndex(edit, content.contact, edit.appliedText ?? "");
+    if (edit.action === "add") {
+      if (removeAddedBullet(content, edit)) changed = true;
+    } else if (edit.action === "remove") {
       if (putBack(content, edit)) changed = true;
     } else if (targetText(content, edit.target) === edit.appliedText) {
       if (setText(content, edit.target, edit.original)) changed = true;

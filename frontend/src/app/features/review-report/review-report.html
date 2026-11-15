@@ -78,6 +78,35 @@
       <app-score-ring class="h-52 w-52 shrink-0" theme="dark" [score]="r.score" [label]="r.label" />
     </section>
 
+    <section aria-labelledby="next-steps">
+      <h2 id="next-steps" class="text-3xl font-medium tracking-tight text-black md:text-4xl">
+        What's between you and {{ goal }}
+      </h2>
+      @if (gaps().length) {
+        <ol class="mt-8 border-b border-gray-200">
+          @for (gap of gaps(); track gap.key) {
+            <li class="flex flex-col gap-1 border-t border-gray-200 py-6 md:flex-row md:gap-6">
+              <p class="shrink-0 font-medium text-black md:w-56">
+                {{ gap.label }}
+                <span class="ml-1 text-blue-600">up to +{{ gap.points }}</span>
+              </p>
+              <p class="text-gray-600">{{ gap.comment }}</p>
+            </li>
+          }
+        </ol>
+        @if (r.fixes.length > resolvedCount()) {
+          <a
+            [routerLink]="['/reviews', r._id, 'fix']"
+            class="mt-6 inline-flex min-h-12 items-center rounded-full bg-black px-6 font-medium text-white hover:bg-gray-700"
+          >
+            Fix step by step
+          </a>
+        }
+      } @else {
+        <p class="mt-8 text-lg text-gray-600">Nothing major left. Nice work.</p>
+      }
+    </section>
+
     <section aria-labelledby="breakdown">
       <h2 id="breakdown" class="text-3xl font-medium tracking-tight text-black md:text-4xl">
         Category breakdown
@@ -211,6 +240,11 @@
                     <p class="text-xs font-semibold uppercase tracking-wider text-red-700">Remove</p>
                     <p class="mt-1 text-gray-800 line-through">{{ edit.original }}</p>
                   </div>
+                } @else if (edit.action === 'add') {
+                  <div class="rounded-2xl border border-blue-600 p-4">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Add a bullet</p>
+                    <p class="mt-1 text-black">{{ edit.suggestion }}</p>
+                  </div>
                 } @else {
                   <div class="grid gap-2 md:grid-cols-2">
                     <div class="rounded-2xl bg-gray-100 p-4">
@@ -220,6 +254,11 @@
                     <div class="rounded-2xl border border-blue-600 p-4">
                       <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Suggested</p>
                       <p class="mt-1 text-black">{{ edit.suggestion }}</p>
+                      @for (choice of edit.choices ?? []; track choice) {
+                        @if (choice !== edit.suggestion) {
+                          <p class="mt-2 text-sm text-gray-600">or: {{ choice }}</p>
+                        }
+                      }
                     </div>
                   </div>
                 }

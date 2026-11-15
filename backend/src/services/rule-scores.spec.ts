@@ -177,3 +177,41 @@ describe("applyRuleCap", () => {
     expect(result).toBe(aiFeedback);
   });
 });
+
+describe("impact rule", () => {
+  const withResults = (total: number, results: number) =>
+    resumeWithBullets(
+      Array.from({ length: total }, (_, index) => (index < results ? `Cut load time by ${index + 10}%` : "Built the login page")),
+    );
+
+  it("gives no cap with fewer than 4 work bullets", () => {
+    expect(ruleCaps(withResults(3, 0), "mid").impact).toBeUndefined();
+  });
+
+  it("caps impact by the share of bullets that show a result", () => {
+    expect(ruleCaps(withResults(16, 0), "mid").impact?.score).toBe(45);
+    expect(ruleCaps(withResults(16, 6), "mid").impact).toEqual({
+      score: 66,
+      reason: "6 of 16 bullets show a number or result. Add one to each (users, %, time saved, team size) to raise this.",
+    });
+    expect(ruleCaps(withResults(16, 15), "mid").impact?.score).toBe(97);
+  });
+
+  it("counts words like doubled as a result", () => {
+    const content = resumeWithBullets(["Doubled sign-ups", "Halved costs", "Built the API", "Led the team"]);
+    expect(ruleCaps(content, "mid").impact?.score).toBe(73);
+  });
+});
+
+describe("which bullets count as work", () => {
+  it("leaves education and leisure lines out of the impact cap", () => {
+    const content = {
+      ...resumeWithBullets(["Built the API", "Led the team", "Ran the tests", "Cut costs by 20%"]),
+    };
+    content.sections.push(
+      { id: "s2", heading: "Education", entries: [{ id: "s2e1", bullets: [{ id: "b9", text: "Maths (B) ICT (A)" }] }] },
+      { id: "s3", heading: "Leisure Activities", entries: [{ id: "s3e1", bullets: [{ id: "b10", text: "playing the guitar" }] }] },
+    );
+    expect(ruleCaps(content, "mid").impact?.reason).toMatch(/^1 of 4 bullets/);
+  });
+});

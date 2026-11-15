@@ -37,13 +37,18 @@ const readSelection = (value: unknown, count: number) => {
   return selected;
 };
 
+const PLACEHOLDER = /\[[^\]]+\]/;
+
 const readTexts = (value: unknown, edits: IFixEdit[], selected: number[]) => {
   const given = Array.isArray(value) ? value : [];
   const texts = new Map<number, string>();
   for (const index of selected) {
-    if (edits[index].action !== "rewrite") continue;
-    const text = given[index] ?? edits[index].suggestion;
-    texts.set(index, readText(text));
+    if (edits[index].action === "remove") continue;
+    const text = readText(given[index] ?? edits[index].suggestion);
+    if (PLACEHOLDER.test(text)) {
+      throw badRequest("Fill in the parts in [brackets] with your real details first.");
+    }
+    texts.set(index, text);
   }
   return texts;
 };

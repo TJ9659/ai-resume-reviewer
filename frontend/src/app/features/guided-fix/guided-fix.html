@@ -138,7 +138,7 @@
 
             @if (rows().length) {
               <div class="flex flex-col gap-3">
-                @for (row of rows(); track $index) {
+                @for (row of rows(); track $index; let rowIndex = $index) {
                   <div
                     class="flex flex-col gap-3 rounded-2xl border border-gray-200 p-4"
                     [class.opacity-60]="isOpen() && !selected()[$index]"
@@ -168,16 +168,25 @@
 
                     @if (row.missing) {
                       <p class="text-sm text-amber-900">
-                        This is no longer in your resume, so it can’t be changed here.
+                        This is no longer in your resume.
+                        <a
+                          [routerLink]="['/resumes', r.resumeId._id, 'edit']"
+                          [queryParams]="{ step: row.step ?? 'finish', back: backToFixes() }"
+                          class="font-medium underline hover:text-amber-700"
+                        >
+                          Edit it in the builder
+                        </a>
                       </p>
                     } @else {
-                      <div class="rounded-xl bg-gray-100 p-3">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-600">Now</p>
-                        <p class="mt-1 text-gray-800">{{ row.now || '(empty)' }}</p>
-                        @if (row.changed) {
-                          <p class="mt-2 text-sm text-gray-600">You changed this since the review.</p>
-                        }
-                      </div>
+                      @if (row.edit.action !== 'add') {
+                        <div class="rounded-xl bg-gray-100 p-3">
+                          <p class="text-xs font-semibold uppercase tracking-wider text-gray-600">Now</p>
+                          <p class="mt-1 text-gray-800">{{ row.now || '(empty)' }}</p>
+                          @if (row.changed) {
+                            <p class="mt-2 text-sm text-gray-600">You changed this since the review.</p>
+                          }
+                        </div>
+                      }
 
                       @if (row.edit.action === 'remove') {
                         <p class="text-sm font-medium text-red-700">
@@ -190,12 +199,35 @@
                           }
                         </p>
                       } @else {
+                        @if (isOpen() && row.edit.choices?.length) {
+                          <div class="flex flex-col gap-2">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-gray-600">
+                              Pick the one that's true for you
+                            </p>
+                            @for (choice of row.edit.choices; track choice) {
+                              <button
+                                type="button"
+                                (click)="chooseOption(rowIndex, choice)"
+                                [attr.aria-pressed]="drafts()[rowIndex] === choice"
+                                [class.border-blue-600]="drafts()[rowIndex] === choice"
+                                [class.bg-blue-50]="drafts()[rowIndex] === choice"
+                                class="min-h-11 cursor-pointer rounded-xl border border-gray-300 px-3 py-2 text-left text-sm text-black hover:border-blue-600"
+                              >
+                                {{ choiceEnding(row.edit.original, choice) }}
+                              </button>
+                            }
+                          </div>
+                        }
                         <label
                           [for]="'edit-text-' + $index"
                           class="text-xs font-semibold uppercase tracking-wider text-blue-700"
                         >
-                          @if (isOpen()) {
+                          @if (isOpen() && row.edit.action === 'add') {
+                            New bullet, make it true for you before adding
+                          } @else if (isOpen()) {
                             Suggested, edit before applying
+                          } @else if (row.edit.action === 'add') {
+                            Added
                           } @else {
                             Changed to
                           }
@@ -209,9 +241,17 @@
                           maxlength="500"
                           class="w-full resize-y rounded-xl border border-blue-600 p-3 text-base text-black focus:outline-none focus:ring-2 focus:ring-blue-600 read-only:border-gray-200 read-only:bg-gray-50"
                         ></textarea>
-                        @if (isOpen() && row.hasPlaceholder) {
+                        @if (isOpen() && row.hasPlaceholder && row.edit.action === 'add') {
                           <p class="text-sm text-amber-800">
-                            Replace the parts in [brackets] with your real numbers before applying.
+                            Fill in the parts in [brackets] with your real details first. Untick it if it isn't true for you.
+                          </p>
+                        } @else if (isOpen() && row.hasPlaceholder && row.edit.choices?.length) {
+                          <p class="text-sm text-amber-800">
+                            Only pick something you really did, and replace each [bracket] with your real number.
+                          </p>
+                        } @else if (isOpen() && row.hasPlaceholder) {
+                          <p class="text-sm text-amber-800">
+                            Replace the parts in [brackets] with your real details before applying, or untick this change.
                           </p>
                         }
                       }
@@ -226,10 +266,10 @@
               </p>
             }
 
-            @if (editSectionId(); as sectionId) {
+            @if (builderStep(); as step) {
               <a
                 [routerLink]="['/resumes', r.resumeId._id, 'edit']"
-                [queryParams]="{ step: sectionId, back: backToFixes() }"
+                [queryParams]="{ step, back: backToFixes() }"
                 class="self-start text-sm font-medium text-black underline hover:text-gray-600"
               >
                 Edit this section in the builder

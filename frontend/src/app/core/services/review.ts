@@ -25,6 +25,7 @@ export interface SelectOption {
 export interface ReviewOptions {
   jobTypes: SelectOption[];
   experienceLevels: SelectOption[];
+  categoryWeights: Record<string, number>;
 }
 
 export interface ReviewTarget {
@@ -54,9 +55,10 @@ export interface EditTarget {
 
 export interface FixEdit {
   target: EditTarget;
-  action: 'rewrite' | 'remove';
+  action: 'rewrite' | 'remove' | 'add';
   original: string;
   suggestion?: string;
+  choices?: string[];
   applied: boolean;
   appliedText?: string;
 }

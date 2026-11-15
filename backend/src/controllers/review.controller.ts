@@ -38,9 +38,9 @@ import {
   weightedScore,
 } from "../services/review-output.service";
 import { badRequest, notFound } from "../utils/http-error";
-import { applyRuleCap, ruleCaps } from "../services/rule-scores";
+import { applyRuleCap, HAS_RESULT, ruleCaps, workBulletItems } from "../services/rule-scores";
 import { fixEdits } from "../services/fix-edits.service";
-import { CATEGORY_KEYS } from "../constants/categories";
+import { CATEGORY_KEYS, CATEGORY_WEIGHTS } from "../constants/categories";
 import { ACCURATE_GEMINI_MODELS } from "../constants/gemini";
 
 const RESUME_NOT_FOUND = "Resume not found";
@@ -83,6 +83,7 @@ const scoreReview = (
   ids: ContentIds,
   content: IResumeContent,
   target: IReviewTarget,
+  accepted: Set<string> = new Set(),
 ) => {
   const caps = ruleCaps(content, target.experienceLevel);
   const aiCategories = cleanCategoryFeedback(aiOutput.categories);
@@ -94,7 +95,7 @@ const scoreReview = (
     categories,
     score,
     label: scoreLabel(score),
-    fixes: cleanReviewFixes(aiOutput.fixes, ids, content),
+    fixes: cleanReviewFixes(aiOutput.fixes, ids, content, target.experienceLevel, accepted, aiOutput.results),
   };
 };
 
@@ -209,6 +210,30 @@ export const createReview = async (req: Request, res: Response) => {
   });
 };
 
+const acceptedBullets = async (resumeId: Types.ObjectId, userId: string | undefined, content: IResumeContent) => {
+  const reviews = await ReviewModel.find({ resumeId, userId }, { fixes: 1 }).lean();
+  const texts = new Set<string>();
+  for (const review of reviews) {
+    for (const fix of review.fixes) {
+      for (const edit of fix.edits ?? []) {
+        if (edit.applied && edit.action !== "remove" && edit.target.kind === "bullet" && edit.appliedText) {
+          texts.add(edit.appliedText);
+        }
+      }
+    }
+  }
+
+  const accepted = new Set<string>();
+  for (const section of content.sections) {
+    for (const entry of section.entries) {
+      for (const bullet of entry.bullets) {
+        if (texts.has(bullet.text)) accepted.add(bullet.id);
+      }
+    }
+  }
+  return accepted;
+};
+
 export const reviewExistingResume = async (req: Request, res: Response) => {
   if (!isValidObjectId(req.params.id)) throw notFound(RESUME_NOT_FOUND);
 
@@ -222,7 +247,13 @@ export const reviewExistingResume = async (req: Request, res: Response) => {
     throw badRequest("Add some content to this resume before reviewing it.");
   }
 
-  const hidden = hideDetails(formatResumeContent(content), content.name);
+  const accepted = await acceptedBullets(resume._id, req.userId, content);
+  const noResult = new Set(
+    workBulletItems(content)
+      .filter((bullet) => !HAS_RESULT.test(bullet.text))
+      .map((bullet) => bullet.id),
+  );
+  const hidden = hideDetails(formatResumeContent(content, accepted, noResult), content.name);
   markAiCalled(res);
   const aiOutput = restoreDetails(
     await generateJson(buildExistingReviewPrompt(hidden.text, target), existingReviewSchema),
@@ -233,6 +264,7 @@ export const reviewExistingResume = async (req: Request, res: Response) => {
     contentIds(content),
     content,
     target,
+    accepted,
   );
 
   const review = await ReviewModel.create({
@@ -263,6 +295,7 @@ export const getReviewOptions = (_req: Request, res: Response) => {
     data: {
       jobTypes: toOptions(JOB_TYPES),
       experienceLevels: toOptions(EXPERIENCE_LEVELS),
+      categoryWeights: CATEGORY_WEIGHTS,
     },
   });
 };

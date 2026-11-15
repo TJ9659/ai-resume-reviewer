@@ -18,13 +18,17 @@ export const PERSONAL_DETAIL =
 
 const PHONE_ALL = new RegExp(PHONE.source, "g");
 const HAS_DIGIT = /\d/;
+const POSTCODE_WORD = /^(?!(19|20)\d{2}$)(\d{3,}(-\d{4})?|(?=[A-Za-z\d]*\d)(?=[A-Za-z\d]*[A-Za-z])[A-Za-z\d]{2,4})$/;
+const LABEL = /^[\p{L}\s()’'":.\-–|/]{0,20}$/u;
+
+export const isLabel = (text: string) => LABEL.test(text.trim()) && !LINK_URL.test(text);
 
 export const phoneNumbers = (item: string) => (item.match(PHONE_ALL) ?? []).filter(isPhoneNumber);
 
 export const isAddress = (item: string) => {
   if (EMAIL.test(item) || LINK_URL.test(item) || PERSONAL_DETAIL.test(item)) return false;
   if (phoneNumbers(item).length) return false;
-  return STREET_ADDRESS.test(item) || HAS_DIGIT.test(item);
+  return STREET_ADDRESS.test(item) || item.split(/[\s,]+/).some((word) => POSTCODE_WORD.test(word));
 };
 
 export const cityOnly = (item: string) => {

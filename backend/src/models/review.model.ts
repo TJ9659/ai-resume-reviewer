@@ -25,7 +25,7 @@ export interface IReviewTarget {
 export const EDIT_KINDS = ["bullet", "field", "heading", "name", "contact", "entry", "section"] as const;
 export type EditKind = (typeof EDIT_KINDS)[number];
 
-export const EDIT_ACTIONS = ["rewrite", "remove"] as const;
+export const EDIT_ACTIONS = ["rewrite", "remove", "add"] as const;
 export type EditAction = (typeof EDIT_ACTIONS)[number];
 
 export const ENTRY_FIELDS = ["title", "subtitle", "location", "dates", "link"] as const;
@@ -45,6 +45,7 @@ export interface IFixEdit {
   action: EditAction;
   original: string;
   suggestion?: string;
+  choices?: string[];
   applied: boolean;
   appliedText?: string;
   removed?: unknown;
@@ -115,6 +116,7 @@ const fixEditSchema = new Schema<IFixEdit>(
     action: { type: String, enum: EDIT_ACTIONS, required: true },
     original: { type: String, default: "" },
     suggestion: String,
+    choices: { type: [String], default: undefined },
     applied: { type: Boolean, default: false },
     appliedText: String,
     removed: Schema.Types.Mixed,

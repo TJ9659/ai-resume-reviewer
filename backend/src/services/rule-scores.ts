@@ -3,6 +3,7 @@ import { ExperienceLevel } from "../constants/targets";
 import { ICategoryFeedback } from "../models/review.model";
 import { IResumeContent } from "../models/resume.model";
 import { EMAIL, LINK_URL, PHONE, STREET_ADDRESS } from "../constants/contact-patterns";
+import { LABEL_OPENER, WEAK_OPENER } from "../constants/bullet-patterns";
 
 interface RuleCap {
   score: number;
@@ -13,10 +14,10 @@ type RuleCaps = Partial<Record<CategoryKey, RuleCap>>;
 
 const SKILLS_HEADING = /skill|technolog|tools|languages|interests|hobbies|references|certific/i;
 const SUMMARY_HEADING = /summary|profile|objective|about/i;
+const REFEREE_HEADING = /\breferees?\b/i;
+const EDUCATION_HEADING = /education|academic|qualification/i;
+const FILLER_HEADING = /\b(hobby|hobbies|interests?|leisure|other|personal)\b/i;
 
-const WEAK_OPENER =
-  /^(responsible for|helped|helping|assisted|worked on|working on|tasked with|duties included|involved in|in charge of|participated in)\b/i;
-const LABEL_OPENER = /^[a-z][a-z &/-]{1,30}:\s/i;
 const PRONOUN = /\b(i|me|my|myself)\b/gi;
 
 const EMAIL_ALL = new RegExp(EMAIL.source, "g");
@@ -36,11 +37,18 @@ const clamp = (value: number) => Math.min(100, Math.max(0, Math.round(value)));
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-const workBullets = (content: IResumeContent) =>
+export const workBulletItems = (content: IResumeContent) =>
   content.sections
     .filter((section) => !SKILLS_HEADING.test(section.heading) && !SUMMARY_HEADING.test(section.heading))
-    .flatMap((section) => section.entries.flatMap((entry) => entry.bullets))
-    .map((bullet) => bullet.text);
+    .filter((section) => !REFEREE_HEADING.test(section.heading) && !EDUCATION_HEADING.test(section.heading))
+    .filter((section) => !FILLER_HEADING.test(section.heading))
+    .flatMap((section) => section.entries.flatMap((entry) => entry.bullets));
+
+const workBullets = (content: IResumeContent) => workBulletItems(content).map((bullet) => bullet.text);
+
+export const HAS_RESULT = /\d|\b(doubled|tripled|halved)\b/i;
+export const MIN_BULLETS_FOR_IMPACT = 4;
+const IMPACT_FLOOR = 45;
 
 const allBodyText = (content: IResumeContent) =>
   content.sections
@@ -53,6 +61,15 @@ const allBodyText = (content: IResumeContent) =>
       ]),
     ])
     .join("\n");
+
+const impactCap = (bullets: string[]): RuleCap | undefined => {
+  if (bullets.length < MIN_BULLETS_FOR_IMPACT) return undefined;
+  const withResult = bullets.filter((bullet) => HAS_RESULT.test(bullet)).length;
+  return {
+    score: clamp(IMPACT_FLOOR + (100 - IMPACT_FLOOR) * (withResult / bullets.length)),
+    reason: `${withResult} of ${bullets.length} bullets show a number or result. Add one to each (users, %, time saved, team size) to raise this.`,
+  };
+};
 
 const actionVerbCap = (bullets: string[]): RuleCap | undefined => {
   const weak = bullets.filter((bullet) => WEAK_OPENER.test(bullet) || LABEL_OPENER.test(bullet));
@@ -114,6 +131,7 @@ const contactCap = (content: IResumeContent): RuleCap | undefined => {
 export const ruleCaps = (content: IResumeContent, level: ExperienceLevel): RuleCaps => {
   const bullets = workBullets(content);
   return {
+    impact: impactCap(bullets),
     actionVerbs: actionVerbCap(bullets),
     brevity: brevityCap(content, bullets, level),
     language: languageCap(content),

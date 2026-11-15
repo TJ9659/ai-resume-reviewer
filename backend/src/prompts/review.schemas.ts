@@ -69,6 +69,17 @@ const reviewOutputProperties: Record<string, ResponseSchema> = {
       required: ["title", "hint"],
     },
   },
+  results: {
+    type: SchemaType.ARRAY,
+    items: {
+      type: SchemaType.OBJECT,
+      properties: {
+        bulletId: { type: SchemaType.STRING },
+        options: stringList,
+      },
+      required: ["bulletId", "options"],
+    },
+  },
 };
 
 const resumeSchema: ResponseSchema = {
@@ -144,7 +155,7 @@ export const reviewSchema: ResponseSchema = {
     resume: resumeSchema,
     ...reviewOutputProperties,
   },
-  required: ["resume", "problems", "categories", "fixes"],
+  required: ["resume", "problems", "categories", "fixes", "results"],
 };
 
 export const importSchema: ResponseSchema = {
@@ -156,5 +167,5 @@ export const importSchema: ResponseSchema = {
 export const existingReviewSchema: ResponseSchema = {
   type: SchemaType.OBJECT,
   properties: reviewOutputProperties,
-  required: ["problems", "categories", "fixes"],
+  required: ["problems", "categories", "fixes", "results"],
 };

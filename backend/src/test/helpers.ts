@@ -100,4 +100,5 @@ export const fakeReviewReply = () => ({
       edits: [],
     },
   ],
+  results: [] as { bulletId: string; options: string[] }[],
 });

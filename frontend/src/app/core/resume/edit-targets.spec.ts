@@ -30,6 +30,21 @@ describe('findTarget', () => {
     expect(findTarget(content, { kind: 'entry', entryId: 'e1' })?.label).toBe('Whole item · Experience');
   });
 
+  it('finds a contact item by its text when its position moved', () => {
+    expect(findTarget(content, { kind: 'contact', index: 4 }, 'Kuala Lumpur')?.highlightId).toBe('contact:1');
+    expect(findTarget(content, { kind: 'contact', index: 1 }, 'Petaling Jaya')).toBeNull();
+  });
+
+  it('labels a bullet that will be added, and finds it by id once added', () => {
+    expect(findTarget(content, { kind: 'bullet', entryId: 'e1' })).toEqual({
+      text: '',
+      label: 'New bullet · Software Engineer',
+      highlightId: 'e1',
+      sectionId: 's1',
+    });
+    expect(findTarget(content, { kind: 'bullet', entryId: 'e1', bulletId: 'b1' })?.text).toBe('Built a dashboard');
+  });
+
   it('returns null when the target is gone', () => {
     expect(findTarget(content, { kind: 'bullet', bulletId: 'b9' })).toBeNull();
     expect(findTarget(content, { kind: 'contact', index: 5 })).toBeNull();

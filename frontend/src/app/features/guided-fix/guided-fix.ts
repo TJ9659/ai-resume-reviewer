@@ -18,7 +18,7 @@ interface EditRow {
   changed: boolean;
   hasPlaceholder: boolean;
   highlightId?: string;
-  sectionId?: string;
+  step?: string;
 }
 
 @Component({
@@ -60,7 +60,9 @@ export class GuidedFix implements OnInit {
 
     const rows: EditRow[] = [];
     fix.edits.forEach((edit, index) => {
-      const found = resume ? findTarget(resume.content, edit.target) : null;
+      const expected = edit.applied ? edit.appliedText : edit.original;
+      const found = resume ? findTarget(resume.content, edit.target, expected) : null;
+      const personal = edit.target.kind === 'name' || edit.target.kind === 'contact';
       const missing = resume !== null && found === null && !edit.applied;
       const now = found ? found.text : edit.original;
       rows.push({
@@ -69,9 +71,9 @@ export class GuidedFix implements OnInit {
         now,
         missing,
         changed: fix.status === 'open' && found !== null && found.text !== edit.original,
-        hasPlaceholder: edit.action === 'rewrite' && PLACEHOLDER.test(this.drafts()[index] ?? ''),
+        hasPlaceholder: edit.action !== 'remove' && PLACEHOLDER.test(this.drafts()[index] ?? ''),
         highlightId: found?.highlightId,
-        sectionId: found?.sectionId,
+        step: personal ? 'personal' : found?.sectionId,
       });
     });
     return rows;
@@ -85,9 +87,9 @@ export class GuidedFix implements OnInit {
     return ids;
   });
 
-  readonly editSectionId = computed(() => {
+  readonly builderStep = computed(() => {
     for (const row of this.rows()) {
-      if (row.sectionId) return row.sectionId;
+      if (row.step) return row.step;
     }
     return null;
   });
@@ -104,7 +106,9 @@ export class GuidedFix implements OnInit {
     const chosen = this.chosen();
     if (!chosen.length) return false;
     for (const index of chosen) {
-      if (this.rows()[index].edit.action === 'rewrite' && !this.drafts()[index]?.trim()) return false;
+      const row = this.rows()[index];
+      if (row.edit.action !== 'remove' && !this.drafts()[index]?.trim()) return false;
+      if (row.hasPlaceholder) return false;
     }
     return true;
   });
@@ -179,6 +183,18 @@ export class GuidedFix implements OnInit {
     this.drafts.set(drafts);
     this.selected.set(selected);
     this.actionError.set('');
+  }
+
+  chooseOption(index: number, text: string) {
+    const drafts = [...this.drafts()];
+    drafts[index] = text;
+    this.drafts.set(drafts);
+  }
+
+  choiceEnding(original: string, choice: string) {
+    const start = original.replace(/[\s.;,]+$/, '');
+    if (choice.startsWith(start) && choice.length > start.length) return `…${choice.slice(start.length)}`;
+    return choice;
   }
 
   onDraftInput(index: number, event: Event) {

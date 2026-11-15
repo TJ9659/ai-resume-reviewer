@@ -26,6 +26,14 @@ describe("reviews", () => {
     vi.mocked(generateJson).mockResolvedValue(fakeReviewReply());
   });
 
+  it("sends the category weights with the review options", async () => {
+    const agent = await signedInAgent("a@test.com");
+    const res = await agent.get("/api/reviews/options");
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.categoryWeights).toMatchObject({ impact: 20, relevance: 20, contact: 10 });
+  });
+
   it("reviews an upload and saves the resume and the review", async () => {
     const agent = await signedInAgent("a@test.com");
 
@@ -122,6 +130,74 @@ describe("reviews", () => {
     expect(resume!.content.contact[3]).toBe("Kuala Lumpur");
   });
 
+  it("adds a bullet only once the brackets are filled in, and undo removes it", async () => {
+    const reply = fakeReviewReply();
+    reply.fixes.push({
+      title: "Show your backend work",
+      hint: "The role asks for APIs.",
+      edits: [{ kind: "bullet", action: "add", entryId: "e1", text: "Built [number] REST endpoints" } as never],
+    });
+    vi.mocked(generateJson).mockResolvedValue(reply);
+    const agent = await signedInAgent("a@test.com");
+    const { body } = await uploadReview(agent);
+    const fixUrl = `/api/reviews/${body.data.reviewId}/fixes/f4`;
+
+    const unfilled = await agent.patch(fixUrl).send({ action: "apply" });
+    expect(unfilled.status).toBe(400);
+
+    const apply = await agent.patch(fixUrl).send({ action: "apply", texts: ["Built 12 REST endpoints"] });
+    expect(apply.status).toBe(200);
+    let resume = await ResumeModel.findById(body.data.resumeId);
+    expect(resume!.content.sections[0].entries[0].bullets.map((bullet) => bullet.text)).toContain("Built 12 REST endpoints");
+
+    const undo = await agent.patch(fixUrl).send({ action: "reopen" });
+    expect(undo.body.data.contentChanged).toBe(true);
+    resume = await ResumeModel.findById(body.data.resumeId);
+    expect(resume!.content.sections[0].entries[0].bullets).toHaveLength(2);
+  });
+
+  it("asks for a missing job location, and saves it once filled in", async () => {
+    const agent = await signedInAgent("a@test.com");
+    const { body } = await uploadReview(agent);
+    const review = await ReviewModel.findById(body.data.reviewId);
+    const fix = review!.fixes.find((item) => item.title === "Complete your entry details");
+    expect(fix!.edits.map((edit) => edit.target.field)).toEqual(["location"]);
+
+    const res = await agent
+      .patch(`/api/reviews/${body.data.reviewId}/fixes/${fix!.id}`)
+      .send({ action: "apply", texts: ["Petaling Jaya"] });
+
+    expect(res.status).toBe(200);
+    const resume = await ResumeModel.findById(body.data.resumeId);
+    expect(resume!.content.sections[0].entries[0].location).toBe("Petaling Jaya");
+  });
+
+  it("refuses a rewrite that still has [brackets]", async () => {
+    const agent = await signedInAgent("a@test.com");
+    const { body } = await uploadReview(agent);
+
+    const res = await agent.patch(`/api/reviews/${body.data.reviewId}/fixes/f1`).send({ action: "apply" });
+
+    expect(res.status).toBe(400);
+  });
+
+  it("marks a bullet you accepted on the next review, and Gemini can't change it", async () => {
+    const agent = await signedInAgent("a@test.com");
+    const { body } = await uploadReview(agent);
+    await agent.patch(`/api/reviews/${body.data.reviewId}/fixes/f1`).send({ action: "apply", texts: ["Rebuilt the login page"] });
+    vi.mocked(generateJson).mockClear();
+
+    const res = await agent
+      .post(`/api/resumes/${body.data.resumeId}/reviews`)
+      .send({ jobType: "fullstack", experienceLevel: "junior" });
+
+    expect(res.status).toBe(201);
+    expect(sentPrompts()).toContain("[b2, accepted, no result] Rebuilt the login page");
+    expect(sentPrompts()).toContain("[b1] Built a dashboard used by 2,000 people");
+    const review = await ReviewModel.findById(res.body.data.reviewId);
+    expect(review!.fixes.some((fix) => fix.edits.some((edit) => edit.target.bulletId === "b2"))).toBe(false);
+  });
+
   it("refuses to apply a change to a bullet that was deleted", async () => {
     const agent = await signedInAgent("a@test.com");
     const { body } = await uploadReview(agent);
@@ -130,7 +206,9 @@ describe("reviews", () => {
     content.sections[0].entries[0].bullets = content.sections[0].entries[0].bullets.filter((bullet) => bullet.id !== "b2");
     await agent.patch(`/api/resumes/${body.data.resumeId}`).send({ content });
 
-    const res = await agent.patch(`/api/reviews/${body.data.reviewId}/fixes/f1`).send({ action: "apply" });
+    const res = await agent
+      .patch(`/api/reviews/${body.data.reviewId}/fixes/f1`)
+      .send({ action: "apply", texts: ["Rebuilt the login page"] });
 
     expect(res.status).toBe(409);
   });

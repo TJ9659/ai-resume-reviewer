@@ -36,12 +36,22 @@ const fieldLabel = (section: ResumeSection, field: EntryField) => {
   return FIELD_NAMES[field];
 };
 
-export const findTarget = (content: ResumeContent, target: EditTarget): FoundTarget | null => {
+const locateContact = (contact: string[], index: number | undefined, expected?: string) => {
+  if (expected === undefined) return index !== undefined && index >= 0 && index < contact.length ? index : -1;
+  if (index !== undefined && contact[index] === expected) return index;
+  return contact.indexOf(expected);
+};
+
+export const findTarget = (
+  content: ResumeContent,
+  target: EditTarget,
+  expected?: string,
+): FoundTarget | null => {
   if (target.kind === 'name') return { text: content.name, label: 'Name', highlightId: 'name' };
 
   if (target.kind === 'contact') {
-    const index = target.index ?? -1;
-    if (index < 0 || index >= content.contact.length) return null;
+    const index = locateContact(content.contact, target.index, expected);
+    if (index < 0) return null;
     return { text: content.contact[index], label: 'Contact detail', highlightId: `contact:${index}` };
   }
 
@@ -52,6 +62,17 @@ export const findTarget = (content: ResumeContent, target: EditTarget): FoundTar
       return { text: section.heading, label, highlightId: section.id, sectionId: section.id };
     }
     return null;
+  }
+
+  if (target.kind === 'bullet' && !target.bulletId) {
+    const found = findEntry(content, target.entryId);
+    if (!found) return null;
+    return {
+      text: '',
+      label: `New bullet · ${entryName(found.entry, found.section)}`,
+      highlightId: found.entry.id,
+      sectionId: found.section.id,
+    };
   }
 
   if (target.kind === 'bullet') {

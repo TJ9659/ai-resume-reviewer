@@ -10,6 +10,14 @@ import { ScoreRing } from '../../shared/components/score-ring/score-ring';
 import { ResumePreviewDialog } from '../../shared/components/resume-preview-dialog/resume-preview-dialog';
 
 const TOP_FIX_COUNT = 3;
+const GOAL_SCORE = 90;
+
+export interface ScoreGap {
+  key: string;
+  label: string;
+  points: number;
+  comment: string;
+}
 
 @Component({
   selector: 'app-review-report',
@@ -36,6 +44,23 @@ export class ReviewReport implements OnInit {
     return Object.keys(CATEGORY_LABELS)
       .filter((key) => categories[key])
       .map((key) => ({ key, label: categoryLabel(key), ...categories[key] }));
+  });
+
+  readonly goal = GOAL_SCORE;
+
+  readonly gaps = computed<ScoreGap[]>(() => {
+    const review = this.review();
+    const weights = this.options()?.categoryWeights;
+    if (!review || !weights || review.score >= GOAL_SCORE) return [];
+
+    const gaps: ScoreGap[] = [];
+    for (const category of this.categories()) {
+      if (category.score >= GOAL_SCORE) continue;
+      const points = Math.round(((weights[category.key] ?? 0) * (GOAL_SCORE - category.score)) / 100);
+      if (points < 1) continue;
+      gaps.push({ key: category.key, label: category.label, points, comment: category.comment });
+    }
+    return gaps.sort((a, b) => b.points - a.points);
   });
 
   readonly resolvedCount = computed(
