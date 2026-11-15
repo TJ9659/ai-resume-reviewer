@@ -49,4 +49,5 @@ export const env = {
   trustProxy: readTrustProxy(),
   resendApiKey,
   emailFrom: process.env.EMAIL_FROM?.trim() || "ResuMetric <onboarding@resend.dev>",
+  mailpitUrl: process.env.MAILPIT_URL?.trim().replace(/\/+$/, "") || undefined,
 };
