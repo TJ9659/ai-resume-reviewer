@@ -20,6 +20,8 @@ import { HiddenText, hideDetails, restoreDetails } from "../services/privacy.ser
 import { cleanResume, findUnmatchedBullets, removeBullets } from "../services/resume-copy.service";
 
 const RESUME_NOT_FOUND = "Resume not found";
+const CHANGED_ELSEWHERE =
+  "This resume was changed somewhere else, like by a fix or another tab. Reload to get the latest version.";
 
 interface ResumeSummaryStats {
   averageScore: number | null;
@@ -123,14 +125,24 @@ interface ResumeChanges {
   templateId?: TemplateId;
   title?: string;
   content?: IResumeContent;
+  contentUpdatedAt?: Date;
 }
+
+const readLoadedAt = (value: unknown) => {
+  const date = typeof value === "string" ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) throw badRequest("Reload the page to keep editing.");
+  return date;
+};
 
 const readResumeChanges = (body: Record<string, unknown> | undefined) => {
   const changes: ResumeChanges = {};
 
   if (body?.templateId !== undefined) changes.templateId = readTemplateId(body.templateId);
   if (body?.title !== undefined) changes.title = readTitle(body.title);
-  if (body?.content !== undefined) changes.content = cleanContent(body.content);
+  if (body?.content !== undefined) {
+    changes.content = cleanContent(body.content);
+    changes.contentUpdatedAt = readLoadedAt(body.contentUpdatedAt);
+  }
 
   if (!Object.keys(changes).length) throw badRequest("Nothing to change.");
   return changes;
@@ -146,15 +158,19 @@ export const updateResume = async (req: Request, res: Response) => {
   if (changes.title) resume.title = changes.title;
   if (changes.templateId) resume.templateId = changes.templateId;
 
-  if (changes.content) {
-    const current = resume.toObject().content as IResumeContent;
-    if (!sameContent(current, changes.content)) {
-      resume.content = changes.content;
-      resume.contentUpdatedAt = new Date();
-    }
+  const current = resume.toObject().content as IResumeContent;
+  if (changes.content && changes.contentUpdatedAt && !sameContent(current, changes.content)) {
+    const now = new Date();
+    const result = await ResumeModel.updateOne(
+      { _id: resume._id, userId: resume.userId, contentUpdatedAt: changes.contentUpdatedAt },
+      { $set: { title: resume.title, templateId: resume.templateId, content: changes.content, contentUpdatedAt: now } },
+    );
+    if (!result.matchedCount) throw new HttpError(409, CHANGED_ELSEWHERE);
+    resume.contentUpdatedAt = now;
+  } else {
+    await resume.save();
   }
 
-  await resume.save();
   res.status(200).json({ success: true, data: toSummary(resume) });
 };
 
@@ -201,7 +217,7 @@ export const importResume = async (req: Request, res: Response) => {
   resume.contentUpdatedAt = new Date();
   await resume.save();
 
-  res.status(200).json({ success: true, data: { content } });
+  res.status(200).json({ success: true, data: { content, contentUpdatedAt: resume.contentUpdatedAt } });
 };
 
 export const deleteResume = async (req: Request, res: Response) => {

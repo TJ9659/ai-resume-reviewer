@@ -26,6 +26,31 @@ const geminiResume = {
   ],
 };
 
+describe("cleanResume links", () => {
+  it("keeps a real address and drops a label saved as a link", () => {
+    const { resume } = cleanResume({
+      name: "Daniel Wong",
+      contact: [],
+      sections: [
+        {
+          heading: "Projects",
+          entries: [
+            { title: "Lost and Found System", link: "https://github.com/danielwong/lost-and-found", bullets: [] },
+            { title: "Stock Market Application", link: "[GitHub Link]", bullets: [] },
+            { title: "Digital Wallet", link: "GitHub Link", bullets: [] },
+          ],
+        },
+      ],
+    });
+
+    expect(resume.sections[0].entries.map((entry) => entry.link)).toEqual([
+      "https://github.com/danielwong/lost-and-found",
+      undefined,
+      undefined,
+    ]);
+  });
+});
+
 describe("cleanResume ids", () => {
   it("maps Gemini's ids and contact positions to ours", () => {
     const { resume, ids } = cleanResume(geminiResume);

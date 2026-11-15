@@ -18,18 +18,37 @@ export const signedInAgent = async (email: string) => {
 const CONTENT_TYPES = `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
 const RELS = `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
 
-export const makeDocx = async (lines: string[]) => {
+export interface DocxLink {
+  text: string;
+  label: string;
+  url: string;
+}
+
+const run = (text: string) => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`;
+
+export const makeDocx = async (lines: (string | DocxLink)[]) => {
   let paragraphs = "";
-  for (const line of lines) {
-    paragraphs += `<w:p><w:r><w:t xml:space="preserve">${line}</w:t></w:r></w:p>`;
-  }
+  let rels = "";
+  lines.forEach((line, index) => {
+    if (typeof line === "string") {
+      paragraphs += `<w:p>${run(line)}</w:p>`;
+      return;
+    }
+    const id = `rIdLink${index}`;
+    rels += `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${line.url}" TargetMode="External"/>`;
+    paragraphs += `<w:p>${run(line.text)}<w:hyperlink r:id="${id}">${run(line.label)}</w:hyperlink></w:p>`;
+  });
 
   const zip = new JSZip();
   zip.file("[Content_Types].xml", CONTENT_TYPES);
   zip.file("_rels/.rels", RELS);
   zip.file(
+    "word/_rels/document.xml.rels",
+    `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels}</Relationships>`,
+  );
+  zip.file(
     "word/document.xml",
-    `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraphs}</w:body></w:document>`,
+    `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${paragraphs}</w:body></w:document>`,
   );
   return zip.generateAsync({ type: "nodebuffer" });
 };

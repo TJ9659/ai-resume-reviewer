@@ -26,7 +26,7 @@ import { ResumePreview } from '../../shared/components/resume-preview/resume-pre
 import { PersonalForm } from './personal-form/personal-form';
 import { SectionForm } from './section-form/section-form';
 
-type SaveState = 'saved' | 'unsaved' | 'saving' | 'error';
+type SaveState = 'saved' | 'unsaved' | 'saving' | 'error' | 'conflict';
 
 interface Step {
   key: string;
@@ -146,6 +146,7 @@ export class ResumeBuilder implements OnInit {
   private saving = false;
   private changeCount = 0;
   private savedCount = 0;
+  private loadedAt = '';
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -159,11 +160,16 @@ export class ResumeBuilder implements OnInit {
   }
 
   load() {
+    clearTimeout(this.saveTimer);
     this.loading.set(true);
     this.loadError.set('');
 
     this.resumeService.getResume(this.id()).subscribe({
       next: (resume) => {
+        this.loadedAt = resume.contentUpdatedAt;
+        this.savedCount = this.changeCount;
+        this.saveState.set('saved');
+        this.saveError.set('');
         this.resume.set(resume);
         this.content.set(structuredClone(resume.content));
         this.previewContent.set(resume.content);
@@ -182,10 +188,12 @@ export class ResumeBuilder implements OnInit {
 
     this.content.set({ ...content });
     this.changeCount++;
-    this.saveState.set('unsaved');
 
-    clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => this.save(), SAVE_DELAY);
+    if (this.saveState() !== 'conflict') {
+      this.saveState.set('unsaved');
+      clearTimeout(this.saveTimer);
+      this.saveTimer = setTimeout(() => this.save(), SAVE_DELAY);
+    }
 
     clearTimeout(this.previewTimer);
     this.previewTimer = setTimeout(() => this.previewContent.set(this.content()), PREVIEW_DELAY);
@@ -195,15 +203,17 @@ export class ResumeBuilder implements OnInit {
     clearTimeout(this.saveTimer);
     const content = this.content();
     if (!content || this.saving || this.changeCount === this.savedCount) return;
+    if (this.saveState() === 'conflict') return;
 
     const sending = this.changeCount;
     this.saving = true;
     this.saveState.set('saving');
 
-    this.resumeService.updateResume(this.id(), { content }).subscribe({
-      next: () => {
+    this.resumeService.updateResume(this.id(), { content, contentUpdatedAt: this.loadedAt }).subscribe({
+      next: (summary) => {
         this.saving = false;
         this.savedCount = sending;
+        this.loadedAt = summary.contentUpdatedAt;
         this.saveError.set('');
         if (this.changeCount === this.savedCount) {
           this.saveState.set('saved');
@@ -214,7 +224,7 @@ export class ResumeBuilder implements OnInit {
       },
       error: (error: HttpErrorResponse) => {
         this.saving = false;
-        this.saveState.set('error');
+        this.saveState.set(error.status === 409 ? 'conflict' : 'error');
         this.saveError.set(getErrorMessage(error));
       },
     });
@@ -247,7 +257,8 @@ export class ResumeBuilder implements OnInit {
     this.importError.set('');
 
     this.resumeService.importResume(this.id(), file).subscribe({
-      next: (content) => {
+      next: ({ content, contentUpdatedAt }) => {
+        this.loadedAt = contentUpdatedAt;
         this.content.set(structuredClone(content));
         this.previewContent.set(content);
         this.savedCount = this.changeCount;

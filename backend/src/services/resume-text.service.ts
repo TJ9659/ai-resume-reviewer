@@ -18,11 +18,66 @@ const detectKind = (buffer: Buffer): FileKind => {
   return "unknown";
 };
 
+const MARKDOWN_LINK = /\[((?:[^[\]]|\[[^\]]*\])*)\]\(([^()]+)\)/g;
+const WEB_ADDRESS = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i;
+
+const bareAddress = (value: string) =>
+  value.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "").toLowerCase();
+
+const showLink = (text: string, url: string) => {
+  if (url.startsWith("mailto:") || !WEB_ADDRESS.test(url)) return text;
+  if (bareAddress(text) === bareAddress(url)) return url;
+  return text.trim() ? `${text} ${url}` : url;
+};
+
+export const linkText = (text: string) => {
+  const parts: string[] = [];
+  let open: { label: string; url: string } | null = null;
+  let last = 0;
+
+  for (const match of text.matchAll(MARKDOWN_LINK)) {
+    const [whole, label, url] = match;
+    if (open && open.url === url && match.index === last) {
+      open.label += label;
+    } else {
+      if (open) parts.push(showLink(open.label, open.url));
+      parts.push(text.slice(last, match.index));
+      open = { label, url };
+    }
+    last = match.index + whole.length;
+  }
+
+  if (open) parts.push(showLink(open.label, open.url));
+  parts.push(text.slice(last));
+  return parts.join("");
+};
+
+const HTML_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+const decodeEntities = (text: string) =>
+  text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (entity, code: string) => {
+    if (code[0] === "#") {
+      const value = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+      return Number.isFinite(value) ? String.fromCodePoint(value) : entity;
+    }
+    return HTML_ENTITIES[code.toLowerCase()] ?? entity;
+  });
+
+const htmlToText = (html: string) =>
+  decodeEntities(
+    html
+      .replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_match, url: string, label: string) =>
+        `[${label.replace(/<[^>]+>/g, "")}](${url})`,
+      )
+      .replace(/<br\s*\/?>|<\/(p|h[1-6]|li|tr)>/gi, "\n")
+      .replace(/<[^>]+>/g, ""),
+  );
+
 const readPdf = async (buffer: Buffer) => {
   const parser = new PDFParse({ data: buffer });
   try {
-    const { text } = await parser.getText({ first: MAX_PDF_PAGES });
-    return text;
+    const { text } = await parser.getText({ first: MAX_PDF_PAGES, parseHyperlinks: true });
+    return linkText(text);
   } finally {
     await parser.destroy();
   }
@@ -39,8 +94,8 @@ const readDocx = async (buffer: Buffer) => {
     throw badRequest("That Word document is too large to read. Save it as a PDF and try again.");
   }
 
-  const { value } = await mammoth.extractRawText({ buffer });
-  return value;
+  const { value } = await mammoth.convertToHtml({ buffer });
+  return linkText(htmlToText(value));
 };
 
 export const extractResumeText = async (file: Express.Multer.File): Promise<string> => {

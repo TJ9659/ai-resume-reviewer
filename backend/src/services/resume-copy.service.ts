@@ -2,6 +2,8 @@ import { IBullet, IEntry, IResumeContent, ISection } from "../models/resume.mode
 import { CONTENT_LIMITS } from "./resume-content.service";
 import { hasRoleAndPlace } from "../constants/section-headings";
 import { AiObject, limited, objects, text } from "./ai-values";
+import { LINK_URL } from "../constants/contact-patterns";
+import { hasPlaceholder } from "./edit-guards";
 
 export interface ContentIds {
   bullets: Map<string, IBullet>;
@@ -27,6 +29,8 @@ const putRoleFirst = (entry: IEntry): IEntry => {
   if (isPlace(entry.title) && !entry.subtitle) return { ...entry, title: undefined, subtitle: entry.title };
   return entry;
 };
+
+const webLink = (value: string) => (LINK_URL.test(value) && !hasPlaceholder(value) ? value : undefined);
 
 export const cleanResume = (value: unknown) => {
   const resume = (typeof value === "object" && value !== null ? value : {}) as AiObject;
@@ -61,7 +65,7 @@ export const cleanResume = (value: unknown) => {
             subtitle: limited(entry.subtitle, CONTENT_LIMITS.fieldLength) || undefined,
             location: limited(entry.location, CONTENT_LIMITS.fieldLength) || undefined,
             dates: limited(entry.dates, CONTENT_LIMITS.fieldLength) || undefined,
-            link: limited(entry.link, CONTENT_LIMITS.fieldLength) || undefined,
+            link: webLink(limited(entry.link, CONTENT_LIMITS.fieldLength)),
             bullets,
           };
         })

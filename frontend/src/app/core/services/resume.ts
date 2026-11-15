@@ -58,6 +58,12 @@ export interface ResumeChanges {
   templateId?: TemplateId;
   title?: string;
   content?: ResumeContent;
+  contentUpdatedAt?: string;
+}
+
+export interface ImportedResume {
+  content: ResumeContent;
+  contentUpdatedAt: string;
 }
 
 export interface ResumeStats {
@@ -105,12 +111,12 @@ export class ResumeService {
       .pipe(map((response) => response.data));
   }
 
-  importResume(id: string, file: File): Observable<ResumeContent> {
+  importResume(id: string, file: File): Observable<ImportedResume> {
     const formData = new FormData();
     formData.append('resume', file);
     return this.http
-      .post<ApiResponse<{ content: ResumeContent }>>(`${this.resumeUrl}/${id}/import`, formData)
-      .pipe(map((response) => response.data.content));
+      .post<ApiResponse<ImportedResume>>(`${this.resumeUrl}/${id}/import`, formData)
+      .pipe(map((response) => response.data));
   }
 
   getStats(): Observable<ResumeStats> {

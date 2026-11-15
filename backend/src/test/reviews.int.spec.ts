@@ -204,7 +204,10 @@ describe("reviews", () => {
     const resume = await ResumeModel.findById(body.data.resumeId);
     const content = resume!.toObject().content;
     content.sections[0].entries[0].bullets = content.sections[0].entries[0].bullets.filter((bullet) => bullet.id !== "b2");
-    await agent.patch(`/api/resumes/${body.data.resumeId}`).send({ content });
+    const saved = await agent
+      .patch(`/api/resumes/${body.data.resumeId}`)
+      .send({ content, contentUpdatedAt: resume!.contentUpdatedAt.toISOString() });
+    expect(saved.status).toBe(200);
 
     const res = await agent
       .patch(`/api/reviews/${body.data.reviewId}/fixes/f1`)

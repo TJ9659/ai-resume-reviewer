@@ -53,6 +53,8 @@ const markIf = (marked: boolean): LineStyle => (marked ? { background: HIGHLIGHT
 
 const toUrl = (text: string) => (/^https?:\/\//i.test(text) ? text : `https://${text}`);
 
+const hasLink = (entry: ResumeEntry) => WEBSITE.test(entry.link?.trim() ?? '');
+
 const entryLink = (entry: ResumeEntry, style: LineStyle = {}): Content => ({
   text: linkLabel(entry.link, entry.linkLabel),
   link: toUrl(entry.link ?? ''),
@@ -114,7 +116,7 @@ const entryHeader = (entry: ResumeEntry, theme: TemplateTheme, options: Template
     const organisationStyle = { ...(theme.organisationFirst ? BOLD : ITALIC), ...mark };
 
     const role: Content[] = [{ text: entry.title ?? '', ...roleStyle }];
-    if (entry.link) {
+    if (hasLink(entry)) {
       role.push({ text: LINK_SEPARATOR, ...roleStyle }, entryLink(entry, roleStyle));
     }
     const organisation: Content = { text: entry.subtitle, ...organisationStyle };
@@ -139,10 +141,10 @@ const entryHeader = (entry: ResumeEntry, theme: TemplateTheme, options: Template
   if (entry.subtitle) {
     firstLine.push({ text: entry.subtitle, italics: true, ...mark });
   }
-  if (entry.link && firstLine.length) {
+  if (hasLink(entry) && firstLine.length) {
     firstLine.push({ text: LINK_SEPARATOR, ...mark });
   }
-  if (entry.link) {
+  if (hasLink(entry)) {
     firstLine.push(entryLink(entry, mark));
   }
 

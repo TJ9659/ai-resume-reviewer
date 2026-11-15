@@ -34,6 +34,14 @@
               Try again
             </button>
           }
+          @case ('conflict') {
+            <span class="text-red-600">
+              Changed somewhere else. Reload to get the latest version. Edits made here since then won't be kept.
+            </span>
+            <button type="button" (click)="load()" class="ml-2 cursor-pointer font-medium text-black underline">
+              Reload
+            </button>
+          }
         }
       </p>
     </header>

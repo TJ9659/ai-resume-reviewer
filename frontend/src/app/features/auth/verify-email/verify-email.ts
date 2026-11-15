@@ -22,7 +22,10 @@ export class VerifyEmail implements OnInit {
     }
 
     this.auth.verifyEmail(token).subscribe({
-      next: () => this.status.set('confirmed'),
+      next: () => {
+        this.auth.clearUser();
+        this.status.set('confirmed');
+      },
       error: () => this.status.set('failed'),
     });
   }
