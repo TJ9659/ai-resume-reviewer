@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanResume, cleanReviewFixes, contentIds, removeBullets } from "./review-output.service";
+import { cleanReviewFixes } from "./review-output.service";
+import { cleanResume, contentIds, removeBullets } from "./resume-copy.service";
 import { IResumeContent } from "../models/resume.model";
 import { ExperienceLevel } from "../constants/targets";
 

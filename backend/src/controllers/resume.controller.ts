@@ -17,7 +17,7 @@ import { readResumeFile } from "../services/resume-text.service";
 import { cleanContent, hasBullets, sameContent } from "../services/resume-content.service";
 import { markAiCalled } from "../middleware/rate-limits";
 import { HiddenText, hideDetails, restoreDetails } from "../services/privacy.service";
-import { cleanResume, findUnmatchedBullets, removeBullets } from "../services/review-output.service";
+import { cleanResume, findUnmatchedBullets, removeBullets } from "../services/resume-copy.service";
 
 const RESUME_NOT_FOUND = "Resume not found";
 

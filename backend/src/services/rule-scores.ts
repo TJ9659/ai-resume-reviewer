@@ -4,6 +4,7 @@ import { ICategoryFeedback } from "../models/review.model";
 import { IResumeContent } from "../models/resume.model";
 import { EMAIL, LINK_URL, PHONE, STREET_ADDRESS } from "../constants/contact-patterns";
 import { LABEL_OPENER, WEAK_OPENER } from "../constants/bullet-patterns";
+import { isWorkSection } from "../constants/section-headings";
 
 interface RuleCap {
   score: number;
@@ -12,11 +13,6 @@ interface RuleCap {
 
 type RuleCaps = Partial<Record<CategoryKey, RuleCap>>;
 
-const SKILLS_HEADING = /skill|technolog|tools|languages|interests|hobbies|references|certific/i;
-const SUMMARY_HEADING = /summary|profile|objective|about/i;
-const REFEREE_HEADING = /\breferees?\b/i;
-const EDUCATION_HEADING = /education|academic|qualification/i;
-const FILLER_HEADING = /\b(hobby|hobbies|interests?|leisure|other|personal)\b/i;
 
 const PRONOUN = /\b(i|me|my|myself)\b/gi;
 
@@ -39,9 +35,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 
 export const workBulletItems = (content: IResumeContent) =>
   content.sections
-    .filter((section) => !SKILLS_HEADING.test(section.heading) && !SUMMARY_HEADING.test(section.heading))
-    .filter((section) => !REFEREE_HEADING.test(section.heading) && !EDUCATION_HEADING.test(section.heading))
-    .filter((section) => !FILLER_HEADING.test(section.heading))
+    .filter((section) => isWorkSection(section.heading))
     .flatMap((section) => section.entries.flatMap((entry) => entry.bullets));
 
 const workBullets = (content: IResumeContent) => workBulletItems(content).map((bullet) => bullet.text);

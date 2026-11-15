@@ -9,7 +9,7 @@ import {
   JobType,
   MAX_JOB_DESCRIPTION_LENGTH,
 } from "../constants/targets";
-import { IBullet, IResumeContent, ResumeModel } from "../models/resume.model";
+import { IResumeContent, ResumeModel } from "../models/resume.model";
 import { IReviewTarget, ReviewModel } from "../models/review.model";
 import {
   buildExistingReviewPrompt,
@@ -26,17 +26,19 @@ import { markAiCalled } from "../middleware/rate-limits";
 import {
   cleanCategories,
   cleanCategoryFeedback,
-  cleanResume,
-  contentIds,
-  ContentIds,
   cleanReviewFixes,
   cleanSampleFixes,
-  findUnmatchedBullets,
-  removeBullets,
   scoreLabel,
   scoresOf,
   weightedScore,
 } from "../services/review-output.service";
+import {
+  cleanResume,
+  contentIds,
+  ContentIds,
+  findUnmatchedBullets,
+  removeBullets,
+} from "../services/resume-copy.service";
 import { badRequest, notFound } from "../utils/http-error";
 import { applyRuleCap, HAS_RESULT, ruleCaps, workBulletItems } from "../services/rule-scores";
 import { fixEdits } from "../services/fix-edits.service";

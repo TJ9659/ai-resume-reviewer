@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRuleCap, ruleCaps } from "./rule-scores";
+import { applyRuleCap, ruleCaps, workBulletItems } from "./rule-scores";
 
 const resumeWith = (contact: string[]) => ({
   name: "Muhammad",
@@ -213,5 +213,17 @@ describe("which bullets count as work", () => {
       { id: "s3", heading: "Leisure Activities", entries: [{ id: "s3e1", bullets: [{ id: "b10", text: "playing the guitar" }] }] },
     );
     expect(ruleCaps(content, "mid").impact?.reason).toMatch(/^1 of 4 bullets/);
+  });
+});
+
+describe("section names", () => {
+  it("counts Personal Projects and Other Experience as work, but not a plain Other section", () => {
+    const section = (heading: string) => ({ id: heading, heading, entries: [{ id: `${heading}-e`, bullets: [{ id: heading, text: "Built an app" }] }] });
+    const content = {
+      name: "Daniel Wong",
+      contact: [],
+      sections: ["Personal Projects", "Other Experience", "Other", "Hobbies", "Personal Details"].map(section),
+    };
+    expect(workBulletItems(content).map((bullet) => bullet.id)).toEqual(["Personal Projects", "Other Experience"]);
   });
 });

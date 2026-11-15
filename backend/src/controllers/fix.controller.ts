@@ -4,6 +4,7 @@ import { IResume, IResumeContent, ResumeModel } from "../models/resume.model";
 import { IFixEdit, ReviewModel } from "../models/review.model";
 import { applyEdits, fixEdits, undoEdits } from "../services/fix-edits.service";
 import { badRequest, HttpError, notFound } from "../utils/http-error";
+import { hasPlaceholder } from "../services/edit-guards";
 
 const FIX_ACTIONS = ["apply", "dismiss", "done", "reopen"] as const;
 type FixAction = (typeof FIX_ACTIONS)[number];
@@ -37,15 +38,13 @@ const readSelection = (value: unknown, count: number) => {
   return selected;
 };
 
-const PLACEHOLDER = /\[[^\]]+\]/;
-
 const readTexts = (value: unknown, edits: IFixEdit[], selected: number[]) => {
   const given = Array.isArray(value) ? value : [];
   const texts = new Map<number, string>();
   for (const index of selected) {
     if (edits[index].action === "remove") continue;
     const text = readText(given[index] ?? edits[index].suggestion);
-    if (PLACEHOLDER.test(text)) {
+    if (hasPlaceholder(text)) {
       throw badRequest("Fill in the parts in [brackets] with your real details first.");
     }
     texts.set(index, text);
