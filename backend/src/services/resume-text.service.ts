@@ -73,11 +73,41 @@ const htmlToText = (html: string) =>
       .replace(/<[^>]+>/g, ""),
   );
 
+export interface PageLink {
+  text: string;
+  url: string;
+}
+
+export const addLinks = (pageText: string, links: PageLink[]) => {
+  let text = pageText;
+  let from = 0;
+  for (const { text: shown, url } of links) {
+    if (url.startsWith("mailto:") || !WEB_ADDRESS.test(url)) continue;
+    if (text.toLowerCase().includes(bareAddress(url))) continue;
+    const label = shown.replace(/[[\]]/g, "").trim();
+    if (!label) continue;
+
+    const start = text.indexOf(label, from);
+    if (start === -1) continue;
+    let end = start + label.length;
+    if (text[end] === "]") end++;
+    text = `${text.slice(0, end)} ${url}${text.slice(end)}`;
+    from = end + url.length + 1;
+  }
+  return text;
+};
+
 const readPdf = async (buffer: Buffer) => {
   const parser = new PDFParse({ data: buffer });
   try {
-    const { text } = await parser.getText({ first: MAX_PDF_PAGES, parseHyperlinks: true });
-    return linkText(text);
+    const { pages } = await parser.getText({ first: MAX_PDF_PAGES });
+    const info = await parser.getInfo({ first: MAX_PDF_PAGES, parsePageInfo: true });
+    return pages
+      .map((page) => {
+        const links = info.pages.find((linked) => linked.pageNumber === page.num)?.links ?? [];
+        return addLinks(page.text, links);
+      })
+      .join("\n");
   } finally {
     await parser.destroy();
   }

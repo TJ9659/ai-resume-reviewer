@@ -29,7 +29,7 @@ export class Privacy {
     },
     {
       title: 'Who we share it with',
-      body: 'Only the service providers that run ResuMetric: Google Gemini for AI analysis, Vercel to run the app, MongoDB Atlas to store data, and Resend to send account emails.',
+      body: 'Only the service providers that run ResuMetric: Google Gemini for AI analysis, Vercel to run the app, MongoDB Atlas to store data, and Google (Gmail) to send account emails.',
     },
     {
       title: 'How long we keep it',

@@ -3,7 +3,6 @@ import { CONTENT_LIMITS } from "./resume-content.service";
 import { hasRoleAndPlace } from "../constants/section-headings";
 import { AiObject, limited, objects, text } from "./ai-values";
 import { LINK_URL } from "../constants/contact-patterns";
-import { hasPlaceholder } from "./edit-guards";
 
 export interface ContentIds {
   bullets: Map<string, IBullet>;
@@ -30,7 +29,11 @@ const putRoleFirst = (entry: IEntry): IEntry => {
   return entry;
 };
 
-const webLink = (value: string) => (LINK_URL.test(value) && !hasPlaceholder(value) ? value : undefined);
+const webLink = (value: string) =>
+  value
+    .replace(/\[[^\]]*\]/g, " ")
+    .split(/\s+/)
+    .find((word) => LINK_URL.test(word));
 
 export const cleanResume = (value: unknown) => {
   const resume = (typeof value === "object" && value !== null ? value : {}) as AiObject;

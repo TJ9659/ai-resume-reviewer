@@ -81,4 +81,9 @@ describe("restoreDetails", () => {
 
     expect(restoreDetails("[LINK_1]", restore)).toBe("github.com/daniel");
   });
+  it("hides a phone written with the country code in brackets, leaving nothing behind", () => {
+    const { text } = hideDetails("daniel.wong@gmail.com | +(60) 12-345 6789 | Kuala Lumpur", "Daniel Wong");
+
+    expect(text).toBe("[EMAIL_1] | [PHONE_1] | Kuala Lumpur");
+  });
 });

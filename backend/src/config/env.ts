@@ -31,10 +31,20 @@ const readClientUrls = () => {
   return urls;
 };
 
-const resendApiKey = process.env.RESEND_API_KEY?.trim() || undefined;
-if (isProduction && !resendApiKey) {
-  throw new Error("RESEND_API_KEY is not set. Verification emails can't be sent in production without it.");
-}
+const optional = (name: string) => process.env[name]?.trim() || undefined;
+
+const readSmtp = () => {
+  const port = Number(process.env.SMTP_PORT?.trim() || 587);
+  if (!Number.isInteger(port) || port <= 0) throw new Error("SMTP_PORT must be a port number, like 465.");
+
+  const smtp = { host: optional("SMTP_HOST"), port, user: optional("SMTP_USER"), pass: optional("SMTP_PASS") };
+  if (isProduction) {
+    for (const name of ["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "EMAIL_FROM"]) {
+      if (!optional(name)) throw new Error(`${name} is not set. Verification emails can't be sent in production without it.`);
+    }
+  }
+  return smtp;
+};
 
 const clientUrls = readClientUrls();
 
@@ -47,7 +57,6 @@ export const env = {
   clientUrls,
   appUrl: clientUrls[0],
   trustProxy: readTrustProxy(),
-  resendApiKey,
-  emailFrom: process.env.EMAIL_FROM?.trim() || "ResuMetric <onboarding@resend.dev>",
-  mailpitUrl: process.env.MAILPIT_URL?.trim().replace(/\/+$/, "") || undefined,
+  smtp: readSmtp(),
+  emailFrom: optional("EMAIL_FROM") ?? "ResuMetric <no-reply@resumetric.local>",
 };

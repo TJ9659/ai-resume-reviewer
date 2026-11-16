@@ -27,7 +27,7 @@ const geminiResume = {
 };
 
 describe("cleanResume links", () => {
-  it("keeps a real address and drops a label saved as a link", () => {
+  it("keeps the address from a link, and drops a label saved as a link", () => {
     const { resume } = cleanResume({
       name: "Daniel Wong",
       contact: [],
@@ -38,6 +38,8 @@ describe("cleanResume links", () => {
             { title: "Lost and Found System", link: "https://github.com/danielwong/lost-and-found", bullets: [] },
             { title: "Stock Market Application", link: "[GitHub Link]", bullets: [] },
             { title: "Digital Wallet", link: "GitHub Link", bullets: [] },
+            { title: "Lost and Found", link: "[GitHub Link] https://github.com/danielwong/found", bullets: [] },
+            { title: "Unrestored", link: "[GitHub Link] [LINK_4 github.com]", bullets: [] },
           ],
         },
       ],
@@ -46,6 +48,8 @@ describe("cleanResume links", () => {
     expect(resume.sections[0].entries.map((entry) => entry.link)).toEqual([
       "https://github.com/danielwong/lost-and-found",
       undefined,
+      undefined,
+      "https://github.com/danielwong/found",
       undefined,
     ]);
   });

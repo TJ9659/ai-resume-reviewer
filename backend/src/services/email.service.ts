@@ -1,7 +1,21 @@
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { env } from "../config/env";
 
-const resend = env.isProduction && env.resendApiKey ? new Resend(env.resendApiKey) : null;
+interface SmtpSettings {
+  host?: string;
+  port: number;
+  user?: string;
+  pass?: string;
+}
+
+export const transportOptions = ({ host, port, user, pass }: SmtpSettings) => ({
+  host,
+  port,
+  secure: port === 465,
+  auth: user ? { user, pass } : undefined,
+});
+
+const transporter = env.smtp.host ? nodemailer.createTransport(transportOptions(env.smtp)) : null;
 
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
@@ -54,34 +68,11 @@ const verificationEmail = (link: string) => ({
   html: verificationHtml(link),
 });
 
-const sendToMailpit = async (url: string, to: string, email: ReturnType<typeof verificationEmail>) => {
-  const response = await fetch(`${url}/api/v1/send`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      From: { Email: "no-reply@resumetric.local", Name: "ResuMetric" },
-      To: [{ Email: to }],
-      Subject: email.subject,
-      Text: email.text,
-      HTML: email.html,
-    }),
-  });
-  if (!response.ok) throw new Error(`Mailpit failed: ${response.status}`);
-};
-
 export const sendVerificationEmail = async (to: string, link: string) => {
-  const email = verificationEmail(link);
-
-  if (resend) {
-    const { error } = await resend.emails.send({ from: env.emailFrom, to, ...email });
-    if (error) throw new Error(`Resend failed: ${error.name}`);
+  if (!transporter) {
+    console.log(`[dev] Verification link for ${to}: ${link}`);
     return;
   }
 
-  if (env.mailpitUrl) {
-    await sendToMailpit(env.mailpitUrl, to, email);
-    return;
-  }
-
-  console.log(`[dev] Verification link for ${to}: ${link}`);
+  await transporter.sendMail({ from: env.emailFrom, to, ...verificationEmail(link) });
 };
