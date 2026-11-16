@@ -142,7 +142,11 @@ interface CleanState {
   adds: Map<string, number>;
   locked: Set<string>;
   removalsLeft: number;
+  keepGrades: boolean;
 }
+
+const DEGREE_GRADE = /\b(c?gpa|grade point|cumulative grade|first class|second class|honours)\b/i;
+const KEEPS_GRADES: ExperienceLevel[] = ["student", "junior"];
 const sectionOf = (content: IResumeContent, target: IEditTarget) => {
   for (const section of content.sections) {
     if (section.id === target.sectionId) return section;
@@ -200,6 +204,7 @@ const cleanEdit = (raw: AiObject, ids: ContentIds, content: IResumeContent, stat
   if (section && isSchoolTarget(section, target)) return null;
 
   if (action === "remove" && !REMOVABLE.includes(target.kind)) return null;
+  if (action === "remove" && state.keepGrades && DEGREE_GRADE.test(targetText(content, target) ?? "")) return null;
   if (action === "rewrite" && !REWRITABLE.includes(target.kind)) return null;
   if (action !== "remove" && action !== "rewrite") return null;
 
@@ -259,6 +264,7 @@ export const cleanReviewFixes = (
     adds: new Map(),
     locked,
     removalsLeft: Math.max(MIN_REMOVALS, Math.floor(bulletCount * REMOVAL_SHARE)),
+    keepGrades: KEEPS_GRADES.includes(level),
   };
   const fixes: Omit<IFix, "id">[] = [];
   const codeFixes: CodeFix[] = [];
@@ -311,6 +317,7 @@ export const cleanReviewFixes = (
     if (!edits.length && codeFixes.some((code) => code.topic?.test(title))) continue;
     if (!edits.length && REFEREE_HEADING.test(title)) continue;
     if (!edits.length && SCHOOL_TOPIC.test(title)) continue;
+    if (!edits.length && state.keepGrades && DEGREE_GRADE.test(title)) continue;
     for (const key of keys) usedTargets.add(key);
     fixes.push({ title, hint, edits, status: "open" });
   }

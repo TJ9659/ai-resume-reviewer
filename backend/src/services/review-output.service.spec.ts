@@ -230,6 +230,33 @@ describe("cleanReviewFixes", () => {
     expect(fix.edits.map((edit) => [edit.action, edit.suggestion])).toEqual([["rewrite", "0208 258 3652"]]);
   });
 
+  it("keeps the degree CGPA for students and juniors, but lets it go at mid level", () => {
+    const content: IResumeContent = {
+      name: "Daniel Wong",
+      contact: [],
+      sections: [
+        {
+          id: "s1",
+          heading: "Education",
+          entries: [
+            { id: "s1e1", title: "B.Sc. Software Engineering", subtitle: "UTAR", bullets: [{ id: "b1", text: "CGPA: 3.29" }] },
+          ],
+        },
+      ],
+    };
+    const gemini = [
+      { title: "Remove GPA from education", hint: "Usually omitted after graduation.", edits: [{ kind: "bullet", action: "remove", bulletId: "b1" }] },
+      { title: "Drop your GPA", hint: "Not needed once you graduate.", edits: [] },
+    ];
+
+    const titlesFor = (level: "junior" | "mid") =>
+      cleanReviewFixes(gemini, contentIds(content), content, level).map((fix) => fix.title);
+
+    expect(titlesFor("junior")).not.toContain("Remove GPA from education");
+    expect(titlesFor("junior")).not.toContain("Drop your GPA");
+    expect(titlesFor("mid")).toContain("Remove GPA from education");
+  });
+
   it("removes labels such as Email and Tel from contact items", () => {
     const content: IResumeContent = {
       name: "Daniel Wong",

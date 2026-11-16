@@ -71,6 +71,7 @@ const targetBlock = (target: IReviewTarget) => {
   if (target.experienceLevel === "student" || target.experienceLevel === "junior") {
     lines.push(
       `At this level, leadership roles, awards, sports teams, societies, part-time jobs and volunteering count as experience: rewrite them to show what the candidate did, and never remove them.`,
+      `At this level, keep the degree GPA or CGPA and class of degree: recruiters, especially in Malaysia, often ask for it. Never suggest removing it.`,
     );
   }
 
